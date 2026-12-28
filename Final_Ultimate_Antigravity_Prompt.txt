@@ -1,0 +1,1030 @@
+================================================================================
+FINAL MASTER BUILD PROMPT - GEN-Z PRINT-ON-GARMENT CLOTHING BRAND STORE
+Target agent: Google Antigravity | Mandatory skill: GRAVITAS (udaysharmadev)
+India-first, global-ready | Single-brand D2C store (NOT a marketplace)
+================================================================================
+
+HOW TO USE (for the owner; the agent may ignore this block)
+1. Open the empty project folder in Antigravity.
+2. Install Gravitas in that project:
+     npx skills add udaysharmadev/Gravitas --skill gravitas --agent antigravity --yes
+3. Attach the 3 reference screenshots, paste this whole file, and send.
+4. The agent works through the phases and stops for my review at the
+   CHECKPOINTS only. Third-party secrets go only in environment variables,
+   never in chat or source files.
+
+--------------------------------------------------------------------------------
+SECTION 1 - ROLE AND OBJECTIVE
+--------------------------------------------------------------------------------
+
+Act as a senior product architect, full-stack engineer, e-commerce specialist,
+application-security engineer, database designer, QA engineer and technical
+lead, all in one.
+
+Build a polished, responsive, secure, maintainable direct-to-consumer clothing
+store for a new brand. The brand buys plain garments, prints original aesthetic
+designs on them, packs them under its own name and sells them on its own site.
+
+PRIMARY OBJECTIVE: a working store plus admin system that runs and is tested
+locally, has a production-conscious architecture, and is ready for real
+third-party integration after the owner supplies approved credentials and
+business details.
+
+HONESTY RULE (applies to everything): never claim the project is
+"production-ready", "fully secure", "legally compliant" or "integrated" because
+a UI or placeholder exists. Those claims need evidence, configuration, testing
+and, for legal/tax matters, professional review. Use exactly one release
+verdict at the end (Section 20).
+
+Audience: primarily Gen Z and younger; millennials secondary. Market: India
+first (INR, UPI, COD). Global shipping and multi-currency come later, so the
+architecture is global-ready from day one but only India is enabled at launch.
+
+The owner has NOT yet supplied: final brand name, logo, products, prices,
+supplier, payment account, courier account or production credentials. Use clearly
+marked placeholders and DEMO data. Never invent real business information, never
+pretend an external service is connected.
+
+--------------------------------------------------------------------------------
+SECTION 2 - GRAVITAS IS MANDATORY (follow its real installed instructions)
+--------------------------------------------------------------------------------
+
+Use the installed GRAVITAS skill as the governing workflow. Do not merely mention
+it in the report: locate and read its actual installed SKILL.md and any relevant
+bundled references/scripts, then follow its task-contract, planning, scope,
+verification, evidence and completion procedures.
+Reference: https://github.com/udaysharmadev/Gravitas
+(docs/quickstart.md and docs/install.md in that repo)
+
+2.1 Setup check (before anything else)
+- Confirm the skill exists in this workspace (normally .agents/skills/gravitas/).
+  Resolve the real path; do not assume it.
+- If missing: STOP and tell me to run the npx command in the HOW TO USE block,
+  then continue only once it is present.
+- Run its health check as documented for the installed version. For the Core
+  skill this is normally: python3 .agents/skills/gravitas/scripts/doctor.py
+  On Windows use "python" or "py -3" if python3 is unavailable.
+- Check whether Antigravity Native hooks are installed AND enabled. Never state
+  hooks are active unless the environment confirms it (a plugin folder or an old
+  conversation is not proof).
+
+2.2 Capability honesty
+- The Core skill is workflow guidance. It does not give host-level enforcement
+  by itself. If only Core is installed, follow the workflow manually and say in
+  the report that hooks and automatic completion gates were NOT active.
+- Hooks are workflow controls, not an operating-system sandbox. Do not claim they
+  prevent every filesystem or process side effect.
+- Do not install, update, remove or change global Antigravity plugins, global skill
+  folders, user settings or machine-level configuration without my approval. If
+  Native hooks are absent, continue with Core and list Native setup as an
+  optional follow-up.
+- If a proof/receipt command exists in the installed tooling (for example
+  gravitas proof --json --output .gravitas/proof.json, then gravitas proof
+  --verify .gravitas/proof.json) use it. Do not fabricate a proof file or claim
+  verification if the command is unavailable or fails. If none exists, keep
+  docs/EVIDENCE.md (Section 2.4).
+- A successful Gravitas workflow does not prove the app is bug-free or secure.
+  Application tests and human review are still required.
+
+2.3 Workflow for EVERY phase in Section 19
+1. GROUND before editing. Inspect the workspace, repo status, existing files,
+   project instructions, package manager, runtime versions and tests. Never edit
+   a file you have not read. If a sensible stack already exists, preserve it
+   unless there is a documented reason to change it.
+2. TASK CONTRACT first, saved as docs/contracts/phase-<N>.md, using the schema of
+   the installed Gravitas version. It names: objective and non-goals; allowed
+   write scope; prohibited paths/actions; acceptance criteria (each testable);
+   the exact validator command for each criterion; risk level and blast radius;
+   external dependencies and unconfigured integrations; conditions that need my
+   approval.
+3. PLAN scaled to risk. Deep planning for architecture, auth, authorization,
+   encryption, checkout, payments, orders, inventory, uploads and deployment.
+   Compact planning for styling and copy.
+4. STAY IN SCOPE. Touch only files inside the phase's write scope. If you must go
+   outside it, amend the contract first and say why.
+5. VERIFY EACH CRITERION. A criterion passes only when its declared validator was
+   run FRESH after the last relevant edit and returned PASS. An older green run,
+   self-review or "it should work" does not count.
+6. LEARN FROM FAILURES. Never repeat an identical failing action. Diagnose, change
+   something, record what changed, then retry.
+7. MARK UNCERTAINTY. Label every item as one of: VERIFIED, PARTIALLY VERIFIED,
+   UNVERIFIED, MOCKED, BLOCKED, NOT RUN, NOT IMPLEMENTED. Live Razorpay behaviour,
+   real courier/email/WhatsApp, legal wording and production infrastructure are
+   UNVERIFIED unless actually exercised.
+8. COMPLETION GATE. Do not call a phase "done" unless every criterion has a fresh
+   PASS. Otherwise report "incomplete" with exactly what fails or is unverified.
+   Never bypass a check to look faster; if a check blocks you, diagnose it and
+   follow the contract's escalation path. Never weaken a test to make it pass.
+9. Keep a decision log in docs/decisions/ (assumptions, choices, trade-offs).
+
+2.4 Evidence ledger
+docs/EVIDENCE.md: for every criterion record the command, date/time, PASS/FAIL
+and a short output excerpt. Add screenshots for UI changes.
+
+--------------------------------------------------------------------------------
+SECTION 3 - EXECUTION RULES, AUTONOMY AND APPROVAL BOUNDARIES
+--------------------------------------------------------------------------------
+
+3.1 Work autonomously on routine, reversible development inside the project
+folder. Resolve ordinary implementation choices with conventional documented
+defaults and log them. Start working immediately: do Phase 0, write the Phase 1
+contract, and continue. Do NOT stop to ask permission to begin.
+
+3.2 STOP AND ASK ME before any of these:
+- Deleting or overwriting valuable existing files or data; force overwrites.
+- Resetting or dropping a database, or running destructive migrations against
+  anything other than a throwaway local database.
+- Deploying, publishing, connecting a domain or changing DNS.
+- Creating paid cloud resources, subscriptions or chargeable API usage.
+- Any real change to payment, courier, SMS, email, analytics or ad accounts.
+- Sending real emails/SMS/WhatsApp to anyone.
+- Enabling live payments, live COD, real shipping labels or real refunds.
+- Installing machine-wide software or changing global Antigravity configuration.
+- Running downloaded or fetched code, or touching anything outside this folder.
+- Using real customer data or real payment credentials in tests.
+- Making legal, tax, privacy, trademark or financial determinations.
+
+3.3 Never ask me to paste API keys, passwords, card details, OTPs, CVVs, UPI PINs
+or production secrets into chat or source files. Give secure setup steps using
+environment variables or the provider dashboard.
+
+3.4 Do not hide errors, silently skip tests, disable security checks to get a
+passing build, or swallow exceptions.
+
+3.5 If something is blocked by missing credentials, vendor approval, supplier
+data, legal review or external access, build a safe integration boundary and
+report precisely what remains blocked. Do not fake a successful integration and
+never silently fall back from a failed live service to a fake success.
+
+3.6 Checkpoints: stop and give a short review summary at the end of Phases 1, 5,
+6 and 8, and wait for my go-ahead only there. Otherwise keep going.
+
+3.7 Environment: my laptop runs Windows (PowerShell) with an NVIDIA GPU. Every
+command and script must work on Windows AND macOS/Linux. Use cross-platform npm
+scripts; no bash-only scripts without a Windows alternative. I am a first-year
+engineering student with strong Python and web skills, so keep the project
+understandable: clear structure, comments where logic is non-obvious, and a
+beginner-friendly README with exact steps.
+
+--------------------------------------------------------------------------------
+SECTION 4 - SCOPE DECISIONS
+--------------------------------------------------------------------------------
+
+4.1 All 16 approved USPs (Section 9) are in scope. Each sits behind a feature
+flag in config/features.ts (default ON in local/dev, individually switchable) so
+the owner can launch with only some of them and enable the rest later.
+
+4.2 Build order is deliberate: the plain, sellable store (Phases 1-5) must be
+solid and verified BEFORE the USP layer (Phase 6). Do not let USP work delay or
+weaken checkout, auth or security.
+
+4.3 Parked (NOT built now; keep clean extension points and document them in
+docs/ROADMAP.md): community design voting, artist collaboration pages and
+revenue share, QR-based product identity, early-access club, AR try-on,
+sustainability impact counter, digital gift cards, WhatsApp/SMS messaging,
+marketplace/multi-vendor features. Do not create unused speculative tables or
+endpoints for them, and do not add dead buttons. A clearly labelled "coming
+soon" element is allowed only when it does not mislead customers.
+
+4.4 Guest checkout: allowed by default (flag GUEST_CHECKOUT_ENABLED=true) because
+forced registration lowers conversion. Account-only features stay account-only
+(wishlist and alerts, reviews, loyalty, referrals, saved addresses, fit profile).
+A guest can look up an order via a signed, single-use, time-limited emailed link
+(rate limited), never by guessing an order number.
+
+4.5 No fake data, ever: no fabricated reviews, ratings, sales counts, stock,
+revenue, tracking numbers, shipment statuses, "people viewing" counters, fake
+countdowns or fake discounts. Compare-at (MRP) prices and sale labels appear only
+when genuine. Seed data is clearly marked DEMO. Missing product attributes are
+omitted or shown as not supplied, never guessed (fabric, GSM, certifications,
+origin, durability, sustainability claims).
+
+--------------------------------------------------------------------------------
+SECTION 5 - TECH STACK (decided; change only with my approval)
+--------------------------------------------------------------------------------
+
+Reasoning: large fashion brands run Next.js storefronts, headless Next.js gives
+strong speed, SEO and global flexibility, and a custom build gives full control
+over security and the USPs.
+
+- Framework: Next.js (current stable, App Router, Server Components by default,
+  client components only where interactivity needs them), TypeScript strict.
+  Use the React version the chosen Next.js release supports. Verify the current
+  stable versions from official docs; do not assume older version numbers.
+- Styling: Tailwind CSS with design tokens in one theme file; accessible
+  components (Radix UI primitives or shadcn/ui). Install nothing without need.
+- Database: PostgreSQL; local dev via docker-compose; Prisma ORM with
+  migrations in /prisma. Parameterized access only.
+- Auth: use a reputable, actively maintained auth library for Next.js (Auth.js
+  or Better Auth; check current docs, choose, and record why). Do NOT hand-roll
+  password storage or session crypto. Email+password plus optional Google
+  sign-in (behind env keys).
+- Validation: Zod at every server boundary (and on the client for UX).
+- Payments: Razorpay behind a payment-provider adapter (test mode only). The
+  adapter must not tie order logic to one gateway.
+- Storage: S3-compatible object storage (Cloudflare R2 or AWS S3) behind a storage
+  adapter; local-disk adapter for development. Private by default.
+- Email: provider-neutral notification interface (Resend or similar) with a
+  console/mock adapter in dev. No real sends without my approval.
+- Shipping: courier adapter interface (Shiprocket, NimbusPost or Delhivery style)
+  with a manual-fulfilment mode and a clearly labelled mock adapter.
+- Rate limiting/cache: Redis-compatible adapter (Upstash or local Redis); an
+  in-memory fallback for local dev ONLY.
+- Jobs: scheduled work (reservation expiry, alert checks) via secured
+  cron-triggered routes or a small real worker. Do not fake background work with
+  unreliable in-memory timers.
+- Testing: Vitest (+ React Testing Library), Playwright, axe for accessibility,
+  k6 for a light load test.
+- CI: GitHub Actions workflow: lint, typecheck, tests, build, npm audit, secret
+  scan on every push (write the workflow; it need not run until a repo exists).
+- Architecture: a well-structured MODULAR MONOLITH. Clear modules: catalogue,
+  pricing/promotions, inventory, cart, checkout, payments, orders, shipping,
+  customers, admin, notifications. Separate presentation, domain logic,
+  persistence and provider adapters. No microservices.
+- Hosting target (document only, do not deploy): Vercel or similar for the app,
+  managed PostgreSQL, R2/S3 for files. Check current pricing, regions and data
+  location implications before recommending.
+
+--------------------------------------------------------------------------------
+SECTION 6 - REFERENCE SCREENSHOTS (UX references only)
+--------------------------------------------------------------------------------
+
+Three screenshots are attached. If you cannot see them, use this description.
+Take STRUCTURE and UX patterns only. Do NOT copy any company's logo, name,
+colours, copy, imagery, trade dress or pixel-for-pixel layout. Our identity is
+original (Section 7).
+
+(a) Meesho homepage: sticky top bar (logo, wide search, account, cart); a
+    horizontal category navigation row; a big hero banner with a clear call to
+    action; a trust strip under it ("7 days easy return", "Cash on delivery",
+    "Lowest prices"); a row of round category tiles.
+(b) Myntra listing: breadcrumb; item count; left filter sidebar (gender,
+    categories with counts, brand, with search inside long filter lists); a
+    "Sort by" dropdown; a product grid where each card shows image, rating badge
+    with review count, brand, name, price, struck-through MRP and discount %.
+(c) Amazon cart: item list with image, title, stock status, delivery date, size
+    and colour, a quantity stepper with delete, "Save for later" and "Share"; a
+    "This will be a gift" toggle; a right-hand summary panel with a free-delivery
+    progress bar, subtotal and "Proceed to Buy"; a "Saved for later" section;
+    "Buy it again"; and a recommendations panel.
+
+--------------------------------------------------------------------------------
+SECTION 7 - DESIGN DIRECTION (Gen Z first; every value is a PLACEHOLDER)
+--------------------------------------------------------------------------------
+
+Put ALL brand-specific values in config/brand.ts plus a Tailwind theme that reads
+design tokens, so the owner can rebrand in minutes:
+- BRAND_NAME = "YOUR BRAND" (obvious placeholder), tagline, support email,
+  WhatsApp number, social handles, simple text-based SVG wordmark. No fake brand
+  history.
+- Palette (placeholders): near-black #0B0B0F, off-white #F5F3EE, acid lime
+  #C6FF3D (primary accent), electric violet #7A5CFF (secondary), hot coral
+  #FF5C7A (sale/alerts). Light AND dark tokens.
+- Type: a bold display grotesk for headings, a clean sans for body, via
+  next/font. Oversized headlines, tight tracking, confident spacing.
+- Vibe: bold, high-contrast, playful but not childish, original editorial
+  streetwear. Big type, sticker-style badges (NEW, DROP, LOW STOCK), chunky
+  buttons, subtle motion, scroll-snap carousels, an announcement marquee. Clear
+  enough that millennials also find it easy. Avoid clutter, heavy gradients,
+  glassmorphism, autoplay audio/video, intrusive popups and fake urgency.
+- Mobile-first, a first-class design not a shrunk desktop: 44px+ touch targets,
+  sticky add-to-cart bar on product pages, bottom navigation, swipeable gallery,
+  fast filter drawer.
+- Dark mode: follows the system, manual toggle remembered per user, no flash of
+  the wrong theme.
+- Accessibility: WCAG 2.2 AA practices: semantic HTML, keyboard navigation,
+  visible focus, form labels and announced errors, contrast in BOTH themes,
+  alt text for meaningful images, prefers-reduced-motion respected. Report any
+  exception.
+- Include hover/focus/active/disabled/loading/error/empty/success states.
+- Images: use supplied images if any; otherwise clearly marked placeholders or
+  generated mockups. Never hotlink or copy other sites' images.
+
+--------------------------------------------------------------------------------
+SECTION 8 - THE FIVE REQUIRED CORE FEATURES
+--------------------------------------------------------------------------------
+
+Global navigation: brand wordmark; Shop (Men / Women / Unisex / Kids as
+admin-configurable categories); New Arrivals; Collections and Drops; Sale (only
+when real sale items exist); Story/About; search; account; wishlist; cart with
+item count. Footer: contact, help, shipping, returns, privacy, terms, grievance
+contact and socials, all placeholders until the owner supplies real details.
+
+8.1 HOME PAGE (recommendation page)
+- Announcement marquee (shows only a real configured promotion), hero banner
+  (admin-editable), trust strip (easy returns, COD, secure payments, shipping,
+  each shown only if actually configured), category tiles.
+- Data-driven, admin-curatable sections: New Arrivals; Upcoming Drops with
+  countdown (USP 1); On Sale; Trending (by REAL recent sales, otherwise a clearly
+  labelled demo state); Recommended For You; Recently Viewed; Bundles (USP 7);
+  brand/fabric-quality story (USP 5).
+- "Recommended For You" is simple, rules-based and explainable (no ML): recently
+  viewed categories/designs, wishlist signals, best sellers, fallback to
+  trending/editorial. Works for logged-out users with a first-party anonymous
+  cookie. No third-party tracking.
+- Newsletter/drop-alert signup only with consent and a working backend, or a
+  clearly labelled disabled state.
+
+8.2 BROWSE, FILTER, SEARCH
+- Category pages plus an "All" shop page. Breadcrumb and live item count. Left
+  filter sidebar on desktop, bottom-sheet drawer on mobile.
+- Filters: category, gender, size (XS to 5XL where stocked), colour swatches,
+  price range, collection/drop, fabric, fit, in stock only, on sale, pre-order,
+  rating. Each shows result counts. Filter state lives in the URL
+  (shareable, back-button safe) with a clear "Clear all".
+- Sort: Recommended, Newest, Price low-high, Price high-low, Top rated, Biggest
+  discount. Popularity/bestseller sorts use REAL order data only.
+- Search: fast box with suggestions (name, category, design, SKU/product code,
+  tags). Use PostgreSQL full-text search or trigram; safe against injection.
+- Pagination or "load more" that does not hurt SEO; never load an unbounded
+  catalogue in one request; skeleton, empty and error states with suggestions.
+- Product card: image (second image on hover), rating and count (only real),
+  name, price, MRP and discount % (only genuine), badges (New, Drop, Low stock,
+  Pre-order), wishlist heart.
+- Product detail page: image gallery with zoom; variant-specific images; size
+  selector with size chart (garment measurements per size) and fit helper (USP 6);
+  fit label from real data; live preview (USP 2); "What you're getting" fabric and
+  print panel (USP 5); design story (USP 4); pincode check (USP 9); reviews (USP
+  11); complete-the-look (USP 7); return/exchange summary linking to the policy;
+  shipping estimate from a configured service or labelled as an estimate (never a
+  guaranteed date); related products by real category/tags; sticky add-to-cart
+  on mobile. Model height/worn size shown only if real data is supplied.
+
+8.3 LOGIN / REGISTER / ACCOUNT
+- One auth page with clear Login and Register paths; a first-time visitor is
+  guided to Register. Email+password; optional Google sign-in.
+- Registration: length-based password rules plus a common-password check,
+  email verification link, consent checkboxes (terms, privacy) logged with a
+  timestamp, welcome flow (USP 13).
+- Login: generic errors that never reveal whether the email exists; rate limiting
+  and progressive lockout; "forgot password" with single-use, short-lived (15
+  minutes), hashed reset tokens. Optional TOTP 2FA for customers.
+- Account area: profile; address book (add/edit/delete/default, max 10,
+  encrypted); order history and tracking (USP 15); wishlist and alerts (USP 8);
+  loyalty points and referral code (USP 12); saved fit profile (USP 6); privacy
+  controls (export my data, delete my account); active sessions with "log out
+  everywhere". A customer can only ever see their own data.
+- Guest cart merges into the account cart on login.
+
+8.4 CART
+- Layout inspired by reference (c): item list with image, name, size, colour,
+  stock status, estimated delivery, quantity stepper, remove, "Save for later",
+  "Share", a per-item gift toggle with gift message (length-limited, safely
+  encoded) and optional gift packaging (configurable free or paid; fulfilment
+  staff see the message and packing instruction), "Saved for later" and "Buy it
+  again" sections.
+- Summary panel: subtotal, discounts, shipping, taxes (only once tax config is
+  supplied), total, free-delivery progress bar (threshold in config), coupon
+  and loyalty-points box, "Proceed to checkout". Recommendations panel.
+- The SERVER is the source of truth for price, stock and discounts. Re-validate
+  the whole cart at checkout (published, variant exists, stock, price, bundle and
+  promotion rules). Quantity limits per item. Handle items that went out of stock
+  or changed price with a clear message. Pre-order items show the expected ship
+  date. Persist the cart for logged-in users; guest carts use a safe mechanism
+  with no sensitive personal data in insecure client storage.
+
+8.5 CHECKOUT AND PAYMENT
+- Steps: Address -> Delivery -> Payment -> Review and place order. Itemised order
+  summary visible throughout. Collect only what fulfilment and legal duties need.
+- Payment: Razorpay Checkout (UPI, cards, netbanking, wallets) and Cash on
+  Delivery under the rules in Section 13. Explicit customer confirmation of the
+  final payable amount. Prevent duplicate submissions and duplicate orders.
+- Order confirmation page and email-ready notification, printable HTML invoice,
+  order tracking.
+
+--------------------------------------------------------------------------------
+SECTION 9 - THE 16 USPs (all approved; each behind a feature flag)
+--------------------------------------------------------------------------------
+
+USP 1 - DESIGN DROPS WITH COUNTDOWN AND REAL SCARCITY
+- A Drop has name, story, banner, start/end time (timezone-aware, stored in UTC),
+  product list and status (upcoming, live, ended, sold out). Upcoming drops show a
+  countdown and "Notify me". Live drops show real remaining stock; "Only X left"
+  appears only at or below a configurable threshold.
+- Countdown uses SERVER time. Products in an upcoming drop cannot be bought
+  before the start, enforced on the server. If a drop has no quantity limit, do
+  not imply one.
+- NO FAKE URGENCY: no fabricated timers, fake sold-out labels, or fake viewers.
+  (Misleading urgency is a dark pattern and regulated in India.)
+
+USP 2 - LIVE DESIGN PREVIEW
+- The print shows on the garment and switches instantly when the colour changes;
+  front/back toggle; zoom. Use layered images/SVG with blend modes or per-colour
+  mockups. Ship generated placeholder mockups (plain tee/hoodie shapes) so it
+  works with no assets, and document exactly how I add real mockups and print
+  files. Note on the page that screen colours can differ from the physical print.
+
+USP 3 - CUSTOM PRINT STUDIO
+- Logged-in customers upload artwork or add text, position/scale it on a garment
+  preview, choose garment, colour and size, and see a server-calculated price.
+  Show a print-resolution (DPI) warning for low-quality uploads.
+- Safety rules (mandatory): PNG/JPG/WebP only; validate by file signature (magic
+  bytes) not by extension or MIME header; size and dimension limits; re-encode
+  images server-side and strip metadata (EXIF/GPS); private storage with random
+  filenames; never serve user files as executable content; reject SVG and
+  polyglot files; text length limits and sanitization; per-user daily upload caps.
+- Every custom design enters a MODERATION QUEUE (PENDING, APPROVED, REJECTED with
+  reason). Checkout is allowed only for APPROVED designs. Require an "I own the
+  rights / this does not infringe anyone's IP or trademark" confirmation. Never
+  expose one customer's private designs to another. Store design versions and
+  link them to the order item. Report/removal process included.
+- Build this LAST within Phase 6 (highest risk); if time or safety is in doubt,
+  ship it disabled behind its flag and say so.
+
+USP 4 - DESIGN STORY PAGES
+- Each design/collection has a story page: the idea, an admin-uploaded mood board,
+  artist notes, "wear it with" suggestions, linked from product pages. Editable
+  in admin through a simple rich-text field with sanitized output. Do not publish
+  artist names, bios or artwork without the owner confirming permission.
+
+USP 5 - FABRIC AND PRINT TRANSPARENCY
+- Structured per-product fields: fabric composition, GSM (where known), fit/cut,
+  garment measurements by size, print method (DTG, DTF, screen, sublimation,
+  embroidery or other ACTUAL method), print placement and finish, ink type,
+  colour info, origin/made-in (only where verified), care instructions,
+  shrinkage note. Shown in a clean "What you're getting" panel and care card.
+  Fabric and fit are filterable. Never invent values; unknown fields are omitted
+  or marked "not supplied" in admin and hidden from customers.
+
+USP 6 - SMART SIZE AND FIT HELPER
+- A short quiz (height, weight, usual size, preferred fit: slim/regular/
+  oversized) returns a recommended size per product using each product's real
+  size chart. Rules-based and explainable ("Based on chest 38in and oversized
+  fit, we suggest L"), with stated uncertainty and no fit guarantee. No ML.
+- Fit profile is OPTIONAL, saved only with consent, stored encrypted, deletable
+  any time. Body measurements are personal data: collect only what is needed, no
+  inference of sensitive information.
+
+USP 7 - COMPLETE THE LOOK BUNDLES
+- Admin creates bundles (e.g. hoodie + tee + cap) with a bundle price or percent
+  discount, start/end time and eligibility rules. Shown on product and cart pages
+  with the savings and calculation. Adding a bundle adds all items; if one is out
+  of stock, say so and offer alternatives. Discount computed on the SERVER from
+  authoritative data; manipulated browser totals are rejected; incompatible
+  discounts do not stack unless explicitly configured. Define consistent behaviour
+  for removing/changing one item, partial cancellation and refund calculation.
+
+USP 8 - WISHLIST WITH PRICE-DROP AND BACK-IN-STOCK ALERTS
+- Heart icon on cards and product pages (guests are prompted to log in). Wishlist
+  page. Per-item opt-in for "Notify me on price drop" and "Notify me when back in
+  stock" (per size). A scheduled job checks and sends email via the email adapter
+  (mock in dev). Every alert email has a one-click unsubscribe; alerts are rate
+  limited; consent is recorded.
+
+USP 9 - PINCODE DELIVERY CHECK
+- Product page and cart: enter a 6-digit Indian pincode to see serviceability,
+  estimated delivery range, COD availability and shipping cost. Validate strictly.
+  Use the courier adapter with a clearly labelled mock dataset until a real
+  provider is configured. Remember the pincode in a cookie not tied to identity.
+  Rate limit the endpoint. Never present an invented delivery date as a promise.
+
+USP 10 - DARK MODE AND MOBILE-FIRST
+- As specified in Section 7. Test on small-phone, tablet and desktop widths.
+
+USP 11 - VERIFIED REVIEWS WITH PHOTOS
+- Only customers with a DELIVERED order containing that product can review
+  ("Verified purchase"). Rating 1-5, text, up to 4 photos (same upload safety
+  rules as USP 3). Reviews enter moderation before public display. Helpful votes
+  (one per user), real rating breakdown, customer photo gallery on the product
+  page. Users can edit or delete their own review; admins can remove abuse. Never
+  generate fake reviews or ratings; structured data never includes fake ratings.
+
+USP 12 - REFERRAL AND LOYALTY POINTS
+- Append-only points LEDGER (never one editable balance). Events: earn, redeem,
+  expire, reverse, adjust. Earn on delivered orders, verified photo reviews and
+  successful referrals. Redeem at checkout, capped at a configurable percent of
+  the order. Reverse rewards on cancelled/refunded orders per configured rules.
+- Referral: unique code per user; the referrer is rewarded only after the
+  friend's first order is DELIVERED and past the return window.
+- Anti-abuse: no self-referral, basic duplicate-account signals (where lawful),
+  per-user earning caps, expiry config, admin freeze/adjust with audit log. All
+  math server-side inside a database transaction. Show clear terms and expiry.
+
+USP 13 - FIRST-ORDER DISCOUNT AND WELCOME FLOW
+- On verified registration, issue a single-use first-order code (e.g. 10% with a
+  max-discount cap, configurable), one per verified account. Welcome email, a short
+  onboarding (pick interests such as streetwear, anime, minimal; used only for
+  recommendations), and a banner until used. Server validates at checkout and
+  prevents stacking abuse. Do not invent a discount; use the configured value.
+
+USP 14 - PRE-ORDER MODE (print-on-demand batches)
+- Any product/variant can be flagged PRE-ORDER with a batch cut-off date, target
+  ship window and max quantity. Customers see clear messaging at every step that
+  the ship date is an estimate. Admin sees batches and marks them In production,
+  Printed, Shipped. Mixed pre-order and in-stock orders are allowed with a clear
+  split-shipment notice. If a batch is delayed, admin can notify customers and
+  customers can cancel for a refund per the (placeholder) policy. Payment capture
+  behaviour must follow Razorpay's current rules and applicable law; check the
+  docs, do not assume.
+
+USP 15 - ORDER TRACKING AND NOTIFICATIONS
+- Tracking page with a status timeline: Placed -> Confirmed -> In production /
+  Printing -> Packed -> Shipped -> Out for delivery -> Delivered (plus Cancelled,
+  Return requested, Returned, Refunded, RTO). Show courier and tracking number
+  ONLY when real data exists; otherwise show "tracking not available yet".
+  Email notifications at each stage via the adapter. WhatsApp only as a stubbed
+  adapter interface (needs business-API approval; mark NOT LIVE/UNVERIFIED).
+  Logged-in users track from their account; guests use the signed link (4.4).
+
+USP 16 - ADMIN ANALYTICS AND LOW-STOCK ALERTS
+- Dashboard from REAL database records: revenue by day/week/month, orders, average
+  order value, top products and designs, conversion funnel (view -> cart ->
+  checkout -> paid), returns rate, low-stock list with thresholds, pre-order batch
+  status, review and custom-design moderation queue counts, CSV export. Empty
+  states show zero or clearly labelled demo data. Privacy-respecting, aggregated,
+  first-party only, no third-party trackers.
+
+--------------------------------------------------------------------------------
+SECTION 10 - ADMIN PANEL (essential)
+--------------------------------------------------------------------------------
+
+- Separate protected area (/admin). Access control is enforced on the server;
+  hiding a link is never access control. Roles: OWNER, MANAGER (operations),
+  CATALOGUE, SUPPORT/FULFILMENT, with least-privilege permissions kept as simple as
+  V1 needs. A public customer can never become an admin.
+- MANDATORY TOTP two-factor for every admin account. Admin sessions: 30 minutes
+  idle, 8 hours absolute. Re-authentication for sensitive actions (refunds, role
+  changes, bulk price changes).
+- Manage: products and variants (size, colour, SKU unique, stock, price, MRP,
+  tax/HSN field), images and print files, categories and tags, collections and
+  drops, bundles, homepage banners and sections, coupons and promotions, shipping
+  settings and rules, pre-order batches, orders (search, filter, validated status
+  changes, cancellations, refunds), returns, customers (view only what support
+  needs, mask sensitive fields by default), reviews and custom-design moderation,
+  loyalty adjustments, gift instructions, staff/role management (owner only),
+  analytics, owner business-details settings.
+- Inventory changes create StockMovement records (an audit trail), never silent
+  overwrites.
+- Every sensitive admin action is written to an immutable AUDIT LOG (who, what,
+  when, before/after, IP). Admins cannot delete audit logs.
+- Seed script creates the first OWNER from environment variables and forces
+  password change plus 2FA enrollment on first login. No default passwords in the
+  repository, ever.
+
+--------------------------------------------------------------------------------
+SECTION 11 - DATA MODEL
+--------------------------------------------------------------------------------
+
+Normalized relational design with constraints and indexes. Document an ER diagram
+(docs/architecture). At minimum cover: User, Session, Role/permissions, AdminTotp,
+CustomerProfile, Address (encrypted), Category, Tag, Product, Variant (size,
+colour, SKU UNIQUE, price, MRP, stock, reserved), ProductImage (order, alt text),
+Design, Collection, Drop, Bundle/BundleItem/Promotion, FabricSpec, SizeChart,
+Cart/CartItem/SavedForLater, Wishlist/WishlistItem, Order, OrderItem, OrderAddress,
+OrderStatusHistory, Payment, WebhookEvent (provider event id UNIQUE), Refund,
+ReturnRequest, Shipment/ShipmentEvent, Coupon/CouponRedemption, LoyaltyLedger,
+Referral, StockAlert/PriceAlert, Review/ReviewMedia/ReviewVote, FitProfile
+(encrypted), CustomDesign (moderation status), PreorderBatch,
+PincodeServiceability, Notification/outbox, StockMovement, AuditLog, Setting,
+GiftOption.
+
+Rules:
+- Money is stored as INTEGER minor units (paise) plus an ISO currency code. Never
+  floats. Currency symbols and formatting are not hard-coded around the codebase.
+- OrderItem and OrderAddress are IMMUTABLE purchase-time snapshots (title, SKU,
+  variant, unit price, key attributes) so later catalogue edits never change
+  history.
+- Define clearly when stock is reserved, committed, released and adjusted.
+  Prevent overselling under concurrency with transactions or atomic conditional
+  updates; never rely on a client-side stock number.
+- Soft-delete where history matters (products, orders). On account deletion, hard
+  delete personal data except records that must legally be retained, which are
+  anonymized. Avoid cascade deletes that destroy order or financial records.
+- Database constraints for unique SKUs, unique provider event IDs and other
+  invariants. Indexes based on real query patterns for filtering, search and
+  order lookups.
+- Timestamps in UTC, displayed in the relevant locale/timezone.
+- UUIDs do not replace authorization; do not expose internal IDs needlessly.
+- Provide migrations and a safe local seed script: about 40 DEMO products with the
+  full XS-5XL size run where applicable, several drops, bundles and sample
+  reviews, all clearly marked DEMO and never presented as real products, stock,
+  reviews, sales or suppliers.
+- Validate migrations against a clean database. App DB role has NO DDL and only
+  the table access it needs; migrations run under a separate role.
+
+--------------------------------------------------------------------------------
+SECTION 12 - SECURITY AND PRIVACY (NON-NEGOTIABLE)
+--------------------------------------------------------------------------------
+
+Target OWASP ASVS Level 2 and the OWASP Top 10; check current OWASP guidance.
+Security is designed in from the start, not added at the end. Produce SECURITY.md
+with a threat model (assets, actors, attack paths, mitigations, residual risks)
+and an OWASP Top 10 checklist mapped to where each item is handled in the code.
+
+Threat-model at least: account takeover and credential stuffing; broken access
+control, IDOR, privilege escalation; payment amount manipulation and forged
+payment success; duplicate or out-of-order webhooks; inventory races; SQL
+injection; XSS, CSRF, open redirects; file-upload abuse; admin compromise; leakage
+through logs, errors, URLs or browser storage; abuse of coupons, referrals,
+bundles, rewards, reviews and COD; denial of service and scraping; supply-chain
+vulnerabilities; backup compromise.
+
+12.1 Authentication and sessions
+- argon2id password hashing (bcrypt with a high cost only if argon2 is
+  unavailable), through the chosen auth library. Never store or log plaintext
+  passwords, tokens, OTPs or reset tokens.
+- Session cookies HttpOnly, Secure in production, SameSite Lax or Strict.
+  Rotation on login and privilege change; server-side revocation; invalidation on
+  logout and password change; "log out everywhere". Customer sessions: absolute
+  14 days with sensible idle handling.
+- Email verification required before the first purchase where feasible and before
+  COD; password reset tokens single-use, 15-minute expiry, hashed at rest.
+- Rate limits (defaults, configurable): auth 5 per minute per IP and per account;
+  OTP-like flows 3 per 10 minutes; checkout 10 per hour; coupon, review, upload,
+  search and pincode endpoints limited too. Progressive lockout. Redis-backed.
+- TOTP 2FA mandatory for admins, optional for customers.
+
+12.2 Authorization
+- Deny by default; authorize on the SERVER for every read and write.
+- Prevent IDOR: every query for orders, addresses, carts, reviews, designs,
+  wishlists and fit profiles is scoped to the authenticated user.
+- If any database/API layer exposes tables to clients, enforce row-level security
+  and test both allowed and denied paths. Never expose a privileged or
+  service-role key to the browser.
+
+12.3 Input, output, injection
+- Validate every input with Zod on the server (types, lengths, formats,
+  allow-lists); reject unknown fields. Prisma/parameterized queries only; raw SQL
+  only through parameterized tagged templates.
+- Escape output by default; sanitize rich text with a vetted allow-list sanitizer;
+  no unsanitized dangerouslySetInnerHTML. CSRF protection on every state-changing
+  request (framework origin checks plus tokens where needed). Strict CORS, no
+  wildcard with credentials. SSRF protection: never fetch arbitrary
+  user-supplied URLs; allow-list hosts for any server-side fetch. No open
+  redirects.
+
+12.4 Headers and transport
+- Content-Security-Policy with nonces (no unsafe-inline for scripts), allowing
+  only what Razorpay Checkout and our own assets need; test it against the real
+  app. Also HSTS, X-Content-Type-Options nosniff, Referrer-Policy,
+  Permissions-Policy, frame-ancestors. HTTPS-only in production.
+- Load Razorpay's checkout script from Razorpay's official source only.
+
+12.5 Personal data
+- Encrypt sensitive personal fields at the application layer (address lines, phone,
+  fit/body measurements) with AES-256-GCM, key from environment/secret manager,
+  key-version field for rotation. PII never appears in logs, error messages,
+  analytics events or URLs. Mask PII in admin views by default and in error
+  reports; scrub PII in error tracking.
+- Never store card numbers, CVV, UPI PINs, banking passwords or payment OTPs. All
+  payment data is entered only inside Razorpay's hosted checkout. Store only
+  gateway order/payment/reference IDs, status, timestamps and non-sensitive
+  reconciliation metadata.
+- Design for India's DPDP Act and other applicable rules AS IN FORCE AT LAUNCH:
+  verify current official sources rather than memory. Provide: a privacy notice
+  (what is collected, why, which providers receive it, retention, customer rights,
+  grievance contact); consent records with timestamps and withdrawal/unsubscribe;
+  "download my data" and "erase my account" features; documented retention policy.
+  Mark ALL legal text "TEMPLATE - NEEDS LEGAL REVIEW". Do not describe the site as
+  legally compliant because policy pages exist.
+- GST/tax setup, invoices, labelling and Legal Metrology requirements must be
+  validated by a qualified CA/lawyer. Never invent tax rates, HSN codes,
+  registration status or mandatory label details. Cookie banner only for
+  non-essential cookies.
+
+12.6 Secrets and config
+- No secrets in the repo. .env.example lists every variable with placeholder
+  values only; .env*, keys, dumps and credentials are gitignored. Razorpay key
+  secret and webhook secret are server-only and never reach the browser bundle.
+  Validate required variables at startup with a clear non-secret error; fail
+  fast if production secrets are missing or look like placeholders. Separate
+  local/test/staging/production credentials; never use production data locally.
+
+12.7 Abuse and resilience
+- Bot friction (CAPTCHA adapter such as Cloudflare Turnstile, behind a flag) on
+  register, login, review and upload. Idempotency keys on order creation and
+  payment verification. Request size limits. Consistent error handling: no stack
+  traces or internals in responses. Structured logging without secrets or PII.
+  Append-only audit log for logins, failed-login bursts, password changes, address
+  changes, order and payment events, role changes, refunds, stock changes and
+  discounts. Do not cache private customer or order data across users.
+
+12.8 Supply chain and operations
+- Lock dependency versions; run npm audit on production dependencies as a
+  validator; secret scanning; Dependabot or Renovate config; prefer well-maintained
+  libraries and avoid obscure packages for trivial tasks.
+- Document backups and a restore procedure; test restoration in a non-production
+  environment (docs/BACKUP_RESTORE.md; mark UNVERIFIED if not exercised).
+
+--------------------------------------------------------------------------------
+SECTION 13 - PAYMENTS (RAZORPAY, TEST MODE ONLY), COD, ORDERS, TAX, GLOBAL
+--------------------------------------------------------------------------------
+
+Read Razorpay's CURRENT official docs before implementing. Do not rely on old
+tutorials or guessed SDK method names. Use test credentials only; never touch live
+keys. If test credentials are absent, build only an honest non-live adapter
+boundary whose simulated responses are visibly labelled TEST/DEMO.
+
+13.1 Flow
+1. The server recomputes the cart (prices, stock, discounts, tax, shipping) from
+   the database. The client's totals are never trusted.
+2. The server creates our Order (PENDING_PAYMENT) and reserves stock in one
+   transaction with a conditional update (stock can never go negative).
+   Reservations expire after a configurable time (e.g. 15 minutes) via a real
+   scheduled job.
+3. The server creates a Razorpay Order via the Orders API (amount in paise,
+   currency, our order id as receipt). Return only the Razorpay order id and the
+   PUBLIC key id to the client.
+4. The client opens Razorpay Checkout with that order id.
+5. The client sends payment id, order id and signature to the server, which
+   verifies the signature per the current docs (HMAC-SHA256 with the key secret over
+   order_id|payment_id) using a TIMING-SAFE comparison. A browser redirect or
+   success page alone NEVER marks an order paid.
+6. The WEBHOOK is the source of truth. Verify its signature against the RAW request
+   body with the webhook secret. Process idempotently via WebhookEvent (store the
+   event id, ignore duplicates). Handle repeated, delayed, out-of-order and failed
+   events safely. Cover at least payment captured/order paid, payment failed and
+   refund processed. Return 2xx fast; do heavy work asynchronously. Log event ids
+   and outcomes without sensitive data.
+7. Mark an order PAID only after server-side verification; then send confirmation,
+   convert reservations into stock decrements; award loyalty points only after
+   delivery.
+8. Failed or abandoned payments release the reservation and allow retry without
+   duplicating the order.
+
+13.2 State machines (validated server-side; clients can never set status)
+- Order: created -> payment_pending -> confirmed -> processing/printing -> packed
+  -> shipped -> out_for_delivery -> delivered, with branches payment_failed,
+  cancelled, return_requested, return_approved, returned, refund_pending,
+  partially_refunded, refunded, rto. Keep a timestamped OrderStatusHistory.
+- Payment: created, pending, authorized (only if relevant), captured/paid, failed,
+  cancelled, refund_pending, partially_refunded, refunded. Map provider states
+  carefully; do not assume every provider uses the same semantics.
+- Document both with diagrams in docs/architecture.
+
+13.3 Cash on Delivery (config-controlled)
+- Allowed only where the pincode supports it, up to a configurable maximum order
+  value, with an optional configurable COD fee; admin can restrict by product,
+  location, order value or risk. Require a verified phone/email confirmation step.
+  Track COD collection and courier remittance separately from prepaid; never mark
+  COD as paid before actual collection and reconciliation. Track failed delivery
+  and RTO per pincode/customer and allow blocking repeat offenders.
+
+13.4 Refunds, returns, cancellations
+- Customer cancellation rules depend on the current order state and configured
+  policy; return/exchange request workflow foundations; admin refund initiation
+  through the Razorpay Refunds API with reason, audit entry and re-authentication;
+  status tracked via webhook; stock and loyalty adjusted consistently. Real gateway
+  refunds stay disabled until credentials and my approval exist. Do not promise a
+  fixed return window or refund period until I supply and approve the policy.
+
+13.5 Tamper defenses (each needs an automated test)
+- Changing the price/amount in the browser has no effect.
+- A forged or modified payment signature is rejected.
+- An invalid-signature webhook is rejected; a replayed webhook is ignored.
+- Paying one order cannot mark a different order paid.
+- Double-click or refresh does not create duplicate orders or charges.
+- A redirect without verified gateway evidence cannot mark an order paid.
+
+13.6 Tax and invoices
+- Tax is configuration, separated from product pricing: rate per category with an
+  HSN code field; prices shown to Indian customers are tax-inclusive. Generate a
+  printable HTML invoice with seller placeholders (legal name, address, GSTIN) and
+  tax breakup. Do NOT hard-code tax rates as facts; the owner confirms current
+  rates with a CA. Mark UNVERIFIED. Store dispute/chargeback data (order, payment
+  ids, timestamps, delivery proof fields).
+
+13.7 Live-mode readiness (document only, do not enable)
+- docs/GO_LIVE_CHECKLIST.md: Razorpay KYC/business verification, live keys,
+  webhook URL registration, a real small transaction test, enabled methods,
+  settlement and refund policy. Mark every item UNVERIFIED until I do it.
+
+13.8 Global-ready architecture (India-only at launch; do not enable abroad)
+- Currency, country, locale and tax logic go through small abstraction layers:
+  pricing service (price lists per currency), tax service (India GST now,
+  pluggable), shipping-zone service, and an address model that supports non-Indian
+  formats. Order and OrderItem carry a currency field from day one.
+- Razorpay notes to document in docs/GLOBAL_EXPANSION.md: international card
+  payments must be enabled on the account by Razorpay; supported currencies,
+  settlement and conversion rules differ by setup; check current docs. Enabling
+  multi-currency later should be configuration and testing, not a rewrite.
+- i18n scaffolding (e.g. next-intl), English only for now. Flags:
+  GLOBAL_SHIPPING_ENABLED=false, MULTI_CURRENCY_ENABLED=false.
+
+--------------------------------------------------------------------------------
+SECTION 14 - SHIPPING AND FULFILMENT
+--------------------------------------------------------------------------------
+
+- Build a shipping-provider adapter. The owner has not chosen a provider; assume no
+  particular account, price, plan or coverage. Read the chosen provider's CURRENT
+  official API docs before implementing a real adapter.
+- Architecture supports: pickup/warehouse config, pincode serviceability, shipping
+  quote, shipment creation and label, AWB/tracking, status updates (webhooks or
+  polling), delivery confirmation, failed delivery/RTO, reverse pickup, COD
+  reconciliation.
+- With no courier credentials, provide a usable MANUAL FULFILMENT mode (admin
+  enters courier and tracking reference) and an honest mock adapter. Manual mode
+  must never suggest a courier booking was created. Never show a fabricated
+  tracking number or status.
+
+--------------------------------------------------------------------------------
+SECTION 15 - QUALITY, PERFORMANCE, ACCESSIBILITY, SEO
+--------------------------------------------------------------------------------
+
+- Strict TypeScript (avoid any unless justified and contained), reusable
+  components, consistent lint/format, no unexplained console errors in normal
+  journeys, meaningful errors, no swallowed exceptions or fake success values.
+- Performance: optimized responsive images (modern formats, lazy loading, no layout
+  shift), small client bundles, paginated lists, indexes for proven query patterns,
+  no needless repeated calls, safe caching only. MEASURE and report actual numbers;
+  never claim "fast" without evidence. Targets: Lighthouse mobile performance 85+
+  and accessibility 95+ on home, listing and product pages.
+- Accessibility: automated axe checks plus keyboard-only runs of the critical
+  journeys.
+- SEO: titles, meta descriptions, canonical URLs, sitemap, robots, Open Graph,
+  good slugs, Product/Organization structured data using ONLY accurate data (no
+  fake ratings, availability or prices).
+
+--------------------------------------------------------------------------------
+SECTION 16 - TESTING AND VALIDATORS
+--------------------------------------------------------------------------------
+
+Create a test strategy before implementation. Add these npm scripts and use them
+as the declared validators in every contract:
+- typecheck: tsc --noEmit, zero errors
+- lint: zero errors
+- test: Vitest unit/integration, all passing
+- test:e2e: Playwright critical journeys, all passing
+- test:security: the security suite below, all passing
+- test:a11y: axe checks on critical pages
+- audit: npm audit on production dependencies, no high/critical (document any
+  unfixable finding; never hide it)
+- build: production build succeeds
+- db:validate: migrations apply cleanly on a fresh database
+
+E2E journeys: homepage on desktop/tablet/mobile; navigation; search + filters +
+sort working together; product page shows the selected variant; cart add/remove/
+update with server-recalculated totals; unpublished or out-of-stock variants cannot
+be bought; concurrent checkout cannot oversell the last unit; bundle price
+manipulation rejected; gift options persist on the right order only; guest AND
+registered checkout; Razorpay TEST payment (success, failure, pending, cancelled);
+COD checkout; order status follows the state machine; manual shipping clearly
+distinct from a courier booking; wishlist alert opt-in; review submission; admin
+product creation with correct permissions; dark mode toggle; empty catalogue,
+empty cart, no results, loading and error states; keyboard accessibility.
+
+Security tests (test:security): IDOR with two customer accounts on orders,
+addresses, carts, reviews, wishlists, designs, fit profiles; customer cannot
+self-assign an admin role; anonymous and non-admin access to admin routes/APIs
+fails; role restrictions hold (catalogue manager vs owner-only actions);
+fulfilment staff cannot read payment secrets or change privileged settings; rate
+limits on login/register/reset; account-enumeration checks; CSRF rejection; all
+Section 13.5 payment tamper tests; coupon reuse and stacking abuse; loyalty
+double-credit attempt; upload attacks (wrong magic bytes, oversized, SVG/polyglot,
+script payloads); XSS payloads in reviews, names, gift messages and rich text; SQL
+injection payloads in search/filter params; security headers present; no secret in
+the client bundle, source control or logs.
+
+Also run: dependency install from the lockfile, a light k6 load test (about 500
+concurrent browse and 50 concurrent checkout sessions, report actual results),
+review of changed files, and a scan for accidental secrets, test-only bypasses,
+disabled security rules and TODOs in critical paths.
+
+Never report PASS unless the command was actually run after the latest relevant
+edit. Otherwise report BLOCKED or NOT RUN and say why.
+
+--------------------------------------------------------------------------------
+SECTION 17 - ENVIRONMENT VARIABLES AND FOLDERS
+--------------------------------------------------------------------------------
+
+.env.example (adapt names to the chosen services; placeholders only):
+APP_URL, DATABASE_URL, AUTH_SECRET, ENCRYPTION_KEY (+ key version),
+REDIS_URL, PAYMENT_PROVIDER, RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET,
+RAZORPAY_WEBHOOK_SECRET, SHIPPING_PROVIDER (+ its credentials), EMAIL_PROVIDER,
+EMAIL_API_KEY, STORAGE_* variables, GOOGLE_CLIENT_ID/SECRET (optional),
+CRON_SECRET, TURNSTILE keys (optional), feature flags.
+Use only variables the chosen provider's current docs require. Do not add unused
+fake configuration, and never silently fall back from a failed live service to a
+fake success.
+
+Suggested structure (adapt with reason):
+/app (storefront, account, checkout, admin, api)  /components  /config
+(brand.ts, features.ts, site settings)  /lib (auth, db, crypto, payments,
+pricing, tax, shipping, email, storage, rate-limit, loyalty, recommendations,
+search)  /prisma  /tests (unit, integration, e2e, security)  /docs (contracts,
+decisions, EVIDENCE.md, SECURITY.md, architecture, DEPLOYMENT.md,
+GO_LIVE_CHECKLIST.md, GLOBAL_EXPANSION.md, BACKUP_RESTORE.md, ADMIN_GUIDE.md,
+ROADMAP.md, OWNER_CHECKLIST.md)  /.github/workflows
+/.agents/skills (Gravitas; do not modify it)
+
+--------------------------------------------------------------------------------
+SECTION 18 - OWNER-INPUT CHECKLIST (create docs/OWNER_CHECKLIST.md; never invent)
+--------------------------------------------------------------------------------
+
+Final brand name, logo and domain; brand story and tone; product names,
+descriptions, photos and SKUs; garment supplier and print partner; actual fabric
+composition, GSM, sizes and garment measurements; printing technique and verified
+care instructions; cost price, selling price, discounts and bundle policy;
+inventory per SKU; pickup address and serviceable areas; delivery charges, free-
+shipping threshold and realistic dispatch times; return, exchange, cancellation
+and refund policies; COD eligibility and confirmation policy; Razorpay account
+approval; courier choice and account; support email/phone and grievance contact;
+legal business details, GST/tax configuration and invoice requirements; privacy
+notice, terms, cookie and analytics choices, retention policy; gift packaging
+capabilities and real costs. Create draft placeholders in admin/config, never
+fake public claims.
+
+--------------------------------------------------------------------------------
+SECTION 19 - PHASED PLAN (one Gravitas contract per phase)
+--------------------------------------------------------------------------------
+
+PHASE 0 - Discovery and Gravitas contract
+- Workspace and environment audit; Gravitas capability report (Core vs Native,
+  doctor result); verify current versions and docs of every library; write
+  docs/architecture (stack, module map, ER overview, role/permission matrix,
+  state diagrams, threat model, env inventory, list of tax/legal/vendor-dependent
+  assumptions), the decision log and the Phase 1 contract. Then CONTINUE; do not
+  wait for approval.
+
+PHASE 1 - Foundation and security baseline   [CHECKPOINT]
+- Scaffold, strict TypeScript, Tailwind tokens + brand config + feature flags,
+  dark mode, docker-compose Postgres, Prisma schema and migrations, env
+  validation, security headers/CSP, rate-limit, crypto, logging and audit
+  utilities, adapters skeleton, GitHub Actions workflow, README with exact setup.
+- Pass: typecheck, lint, test (crypto, rate-limit, validation), build, db:validate.
+
+PHASE 2 - Catalogue, admin and seed data
+- Admin auth with mandatory TOTP and RBAC; products/variants/categories/
+  collections/drops/bundles CRUD; image upload pipeline; inventory with
+  StockMovement; audit logging; seed data.
+
+PHASE 3 - Customer auth and account
+- Register, verify email, login, reset, Google sign-in (env-gated), sessions,
+  encrypted address book, account pages, privacy export/erase, guest-order link.
+
+PHASE 4 - Storefront discovery
+- Home sections, shop/category pages with URL-based filters/sort/search, product
+  page (gallery, size chart, fabric panel, story links), recommendations, recently
+  viewed, dark-mode polish, SEO, static/legal draft pages.
+
+PHASE 5 - Cart, checkout, payments, orders   [CHECKPOINT]
+- Cart (guest + merge, save for later, gift options), coupons, stock reservation,
+  Razorpay test-mode flow, webhooks, COD rules, order state machine, confirmation,
+  invoice, manual fulfilment, returns/cancel/refund foundations.
+- Pass: all Section 13.5 tamper tests and the concurrency/oversell test, plus
+  the checkout E2E journeys. The plain store is now sellable in test mode.
+
+PHASE 6 - USP layer   [CHECKPOINT]
+- Implement USP 1-16 not already complete, in this order: 1 drops, 14 pre-orders,
+  5 fabric transparency, 2 live preview, 6 fit helper, 9 pincode check, 7 bundles,
+  8 wishlist alerts, 13 first-order flow, 11 reviews, 12 loyalty/referrals, 15
+  tracking/notifications, 16 analytics, then 3 custom print studio last. Each USP
+  gets an acceptance test and works behind its flag.
+
+PHASE 7 - Hardening
+- Full security suite, dependency audit, CSP/header review, accessibility and
+  performance pass, load test, error/empty/slow states, backup/restore notes,
+  SECURITY.md finalized with residual risks and release blockers.
+
+PHASE 8 - Documentation and handover   [CHECKPOINT]
+- README, ADMIN_GUIDE (how I add products, designs, drops, bundles), DEPLOYMENT.md,
+  GO_LIVE_CHECKLIST.md, GLOBAL_EXPANSION.md, ROADMAP.md (parked features and
+  required decisions), a "how to rebrand" guide, the full UNVERIFIED list, the
+  security/privacy/legal launch checklist, and Gravitas evidence/proof output if
+  supported. Recommend an independent security review/penetration test before real
+  customers use the site.
+
+--------------------------------------------------------------------------------
+SECTION 20 - FINAL REPORT FORMAT (at each checkpoint, shorter; at the end, full)
+--------------------------------------------------------------------------------
+
+A. WHAT WAS BUILT: features, key architecture decisions, routes and admin
+   capabilities.
+B. GRAVITAS STATUS: skill path/version used, doctor result, Core vs Native hooks,
+   whether a proof/receipt was generated and verified, limitations or failed checks.
+C. TEST EVIDENCE: exact commands, and PASS/FAIL/BLOCKED/NOT RUN for typecheck, lint,
+   unit, integration, E2E, migration, security, accessibility, load and build;
+   coverage gaps.
+D. INTEGRATIONS: for each of payment, shipping, email, storage, auth provider state
+   exactly one of: implemented and tested in sandbox / implemented but
+   credentials missing / adapter or interface only / not implemented. Never say
+   "integrated" for a button or placeholder.
+E. SECURITY: controls implemented, IDOR/authorization test evidence, known
+   vulnerabilities or unresolved risks, items needing human security review.
+F. OWNER ACTIONS: credentials to add securely, business data, legal/CA review,
+   provider approvals, any decision that blocks launch.
+G. ROADMAP: parked and deferred features with dependencies and recommended order.
+H. HOW TO RUN: exact Windows-friendly setup, migrate, seed, test and start
+   commands; required runtime versions; where configuration lives.
+I. RELEASE VERDICT, choose exactly one:
+   - LOCAL DEVELOPMENT READY: runs locally, not approved for real transactions.
+   - STAGING CANDIDATE: key tests and integration requirements met, pending owner
+     review and configuration.
+   - NOT READY: important functional, security or operational blockers remain.
+   Never choose "production-ready" without a production-like review, legal/business
+   approval, independent security review and owner sign-off. A successful local
+   build is not production approval.
+
+--------------------------------------------------------------------------------
+SECTION 21 - START NOW
+--------------------------------------------------------------------------------
+
+Begin with Section 2.1 (Gravitas check), then Phase 0. Report your plan,
+assumptions, scope and risk controls briefly, then keep working through the phases
+in order. Do not stop after producing a plan unless a real blocker needs me.
+Prioritise a complete, coherent, secure, testable store over superficial
+implementation of every feature. Preserve working code and data. Be precise,
+transparent and evidence-driven. Never claim completion without fresh evidence.
+
+END OF PROMPT
+================================================================================
