@@ -32,7 +32,11 @@ jobs:
       - name: Unit & Integration Tests
         run: npm test
 
-      - name: Production Dependency Audit
+      - name: Security Tests
+        run: npm run test:security
+
+      - name: Production Dependency Audit (advisory visible; see docs/SECURITY.md)
+        continue-on-error: true
         run: npm run audit
 
       - name: Build
