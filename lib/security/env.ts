@@ -27,9 +27,17 @@ export const envSchema = z.object({
   EMAIL_PROVIDER: z.enum(["console", "mock", "resend"]).default("console"),
   EMAIL_API_KEY: z.string().optional(),
   STORAGE_PROVIDER: z.enum(["local", "r2", "s3"]).default("local"),
+  TRUST_PROXY_HEADERS: z.enum(["true", "false"]).optional(),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
+
+export function isRazorpayActive(source: Record<string, string | undefined> = process.env): boolean {
+  return (
+    source.PAYMENT_PROVIDER === "razorpay" &&
+    Boolean(source.RAZORPAY_KEY_ID && source.RAZORPAY_KEY_SECRET && source.RAZORPAY_WEBHOOK_SECRET)
+  );
+}
 
 export function validateEnv(source: Record<string, string | undefined> = process.env): AppEnv {
   const parsed = envSchema.safeParse(source);
@@ -53,12 +61,33 @@ export function validateEnv(source: Record<string, string | undefined> = process
       }
     }
 
-    if (
-      env.PAYMENT_PROVIDER === "razorpay" &&
-      (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET || !env.RAZORPAY_WEBHOOK_SECRET)
-    ) {
+    if (env.PAYMENT_PROVIDER === "mock") {
       throw new Error(
-        "Production startup blocked: Razorpay keys are required when PAYMENT_PROVIDER=razorpay."
+        "Production startup blocked: PAYMENT_PROVIDER=mock is not allowed in production."
+      );
+    }
+
+    if (!isRazorpayActive(source)) {
+      throw new Error(
+        "Production startup blocked: Razorpay credentials are required when PAYMENT_PROVIDER=razorpay."
+      );
+    }
+
+    if (!env.REDIS_URL) {
+      throw new Error(
+        "Production startup blocked: REDIS_URL is required for distributed rate limiting."
+      );
+    }
+
+    if (env.EMAIL_PROVIDER === "console" || env.EMAIL_PROVIDER === "mock") {
+      throw new Error(
+        "Production startup blocked: a real EMAIL_PROVIDER (not console/mock) is required."
+      );
+    }
+
+    if (env.SHIPPING_PROVIDER === "mock") {
+      throw new Error(
+        "Production startup blocked: SHIPPING_PROVIDER=mock is not allowed in production."
       );
     }
   }

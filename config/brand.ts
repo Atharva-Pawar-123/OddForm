@@ -4,8 +4,8 @@
  */
 
 export const BRAND_CONFIG = {
-  name: "YOUR BRAND",
-  shortName: "YB",
+  name: "OddForm",
+  shortName: "OF",
   tagline: "Original Prints. Built for Everyday Wear.",
   currency: {
     code: "INR" as const,

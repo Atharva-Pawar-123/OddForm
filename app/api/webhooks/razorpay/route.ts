@@ -15,6 +15,7 @@ interface RazorpayWebhookPayload {
         order_id?: string;
         amount?: number;
         currency?: string;
+        status?: string;
       };
     };
     refund?: {
@@ -76,7 +77,23 @@ export async function POST(request: NextRequest) {
       const paymentEntity = parsed.payload?.payment?.entity;
       const refundEntity = parsed.payload?.refund?.entity;
 
-      if ((eventType === "payment.captured" || eventType === "order.paid") && paymentEntity?.order_id) {
+      if (eventType === "payment.captured" || eventType === "order.paid") {
+        // Strictly require payment id, order id, integer amount, currency, and captured status
+        if (
+          !paymentEntity?.id ||
+          !paymentEntity?.order_id ||
+          typeof paymentEntity.amount !== "number" ||
+          !Number.isInteger(paymentEntity.amount) ||
+          !paymentEntity.currency ||
+          paymentEntity.status !== "captured"
+        ) {
+          await tx.webhookEvent.update({
+            where: { providerEventId: eventId },
+            data: { processedAt: new Date(), outcome: "invalid_captured_payload" },
+          });
+          return "invalid_captured_payload";
+        }
+
         const payment = await tx.payment.findUnique({
           where: { providerOrderId: paymentEntity.order_id },
           include: { order: { include: { items: true } } },
@@ -90,8 +107,8 @@ export async function POST(request: NextRequest) {
         }
 
         if (
-          (typeof paymentEntity.amount === "number" && paymentEntity.amount !== payment.amountPaise) ||
-          (paymentEntity.currency && paymentEntity.currency !== payment.currency)
+          paymentEntity.amount !== payment.amountPaise ||
+          paymentEntity.currency !== payment.currency
         ) {
           await tx.webhookEvent.update({
             where: { providerEventId: eventId },

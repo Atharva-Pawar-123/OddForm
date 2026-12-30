@@ -6,7 +6,7 @@ import { requireCustomer, verifyGuestOrderToken } from "@/lib/customers/auth";
 import { verifyRazorpayCheckoutSignature } from "@/lib/modules/payments/razorpay";
 import { assertPaymentTransition } from "@/lib/modules/orders/state-machine";
 import { getRateLimiter } from "@/lib/adapters/rate-limit";
-import { getTrustedClientIp } from "@/lib/security/http";
+import { getTrustedClientIp, validateCsrfOrigin } from "@/lib/security/http";
 import { writeAuditLog } from "@/lib/security/audit";
 
 const verifySchema = z
@@ -20,6 +20,9 @@ const verifySchema = z
   .strict();
 
 export async function POST(request: NextRequest) {
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+
   const ip = getTrustedClientIp(request);
   const rl = await getRateLimiter().consume(`checkout:verify:${ip}`, 15, 60_000);
   if (!rl.allowed) {

@@ -30,67 +30,125 @@ export async function POST(request: NextRequest) {
   }
 
   const idemKey = parsed.data.idempotencyKey ?? crypto.randomUUID();
-  const existing = await db.refund.findUnique({ where: { idempotencyKey: idemKey } });
-  if (existing) {
-    return NextResponse.json({ refund: existing, idempotentReplay: true });
+
+  // Step 1: Atomically lock the Order row & reserve the refund balance BEFORE calling the provider
+  let reservation:
+    | { replay: true; refund: unknown }
+    | { replay: false; refundId: string; orderId: string; paymentProvider: string; providerPaymentId: string | null };
+
+  try {
+    reservation = await db.$transaction(async (tx) => {
+      const existing = await tx.refund.findUnique({ where: { idempotencyKey: idemKey } });
+      if (existing) {
+        return { replay: true as const, refund: existing };
+      }
+
+      // Row-level lock prevents two concurrent admins from double-spending refundable balance
+      await tx.$executeRaw`SELECT "id" FROM "Order" WHERE "id" = ${parsed.data.orderId} FOR UPDATE`;
+
+      const order = await tx.order.findUnique({
+        where: { id: parsed.data.orderId },
+        include: {
+          payments: {
+            where: { status: { in: ["CAPTURED_PAID", "PARTIALLY_REFUNDED"] } },
+            take: 1,
+          },
+        },
+      });
+      const payment = order?.payments[0];
+      if (!order || !payment) {
+        throw new Error("NO_PAYMENT");
+      }
+
+      const priorSum = await tx.refund.aggregate({
+        where: { orderId: order.id, status: { in: ["PENDING", "PROCESSED", "PROCESSED_MOCK"] } },
+        _sum: { amountPaise: true },
+      });
+      const remainingRefundable = payment.amountPaise - (priorSum._sum.amountPaise ?? 0);
+      if (parsed.data.amountPaise > remainingRefundable) {
+        throw new Error(`EXCEEDS_BALANCE:${remainingRefundable}`);
+      }
+
+      if (!payment.providerPaymentId && payment.provider === "razorpay") {
+        throw new Error("MISSING_PROVIDER_PAYMENT_ID");
+      }
+
+      const pendingRefund = await tx.refund.create({
+        data: {
+          orderId: order.id,
+          paymentId: payment.id,
+          idempotencyKey: idemKey,
+          amountPaise: parsed.data.amountPaise,
+          currency: payment.currency,
+          reason: parsed.data.reason,
+          status: "PENDING",
+          initiatedById: auth.admin.userId,
+        },
+      });
+
+      return {
+        replay: false as const,
+        refundId: pendingRefund.id,
+        orderId: order.id,
+        paymentProvider: payment.provider,
+        providerPaymentId: payment.providerPaymentId,
+      };
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Refund reservation failed.";
+    if (msg === "NO_PAYMENT") {
+      return NextResponse.json({ error: "No refundable captured payment found for this order." }, { status: 404 });
+    }
+    if (msg.startsWith("EXCEEDS_BALANCE:")) {
+      const rem = msg.split(":")[1];
+      return NextResponse.json(
+        { error: `Amount exceeds remaining refundable balance (${rem} paise).` },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({ error: msg }, { status: 409 });
   }
 
-  const order = await db.order.findUnique({
-    where: { id: parsed.data.orderId },
-    include: { payments: { where: { status: { in: ["CAPTURED_PAID", "PARTIALLY_REFUNDED"] } }, take: 1 } },
-  });
-  const payment = order?.payments[0];
-  if (!order || !payment) {
-    return NextResponse.json({ error: "No refundable captured payment found for this order." }, { status: 404 });
+  if (reservation.replay) {
+    return NextResponse.json({ refund: reservation.refund, idempotentReplay: true });
   }
 
-  const priorSum = await db.refund.aggregate({
-    where: { orderId: order.id, status: { in: ["PENDING", "PROCESSED", "PROCESSED_MOCK"] } },
-    _sum: { amountPaise: true },
-  });
-  const remainingRefundable = payment.amountPaise - (priorSum._sum.amountPaise ?? 0);
-  if (parsed.data.amountPaise > remainingRefundable) {
+  // Step 2: Call provider outside the DB lock; mark FAILED if provider rejects
+  try {
+    const adapter = getPaymentAdapter();
+    const result = await adapter.createRefund({
+      providerPaymentId: reservation.providerPaymentId ?? `mock_pay_${reservation.orderId}`,
+      amountPaise: parsed.data.amountPaise,
+      reason: parsed.data.reason,
+      internalOrderId: reservation.orderId,
+    });
+
+    const refund = await db.refund.update({
+      where: { id: reservation.refundId },
+      data: {
+        providerRefundId: result.providerRefundId,
+        status: result.provider === "mock" ? "PROCESSED_MOCK" : "PENDING",
+      },
+    });
+
+    await writeAuditLog({
+      actorId: auth.admin.userId,
+      action: "REFUND_INITIATED",
+      entityType: "Refund",
+      entityId: refund.id,
+      afterJson: { orderId: reservation.orderId, amountPaise: refund.amountPaise, provider: result.provider },
+      ipAddress: getTrustedClientIp(request),
+    });
+
+    return NextResponse.json({ refund, isTestMode: true }, { status: 201 });
+  } catch (err) {
+    await db.refund.update({
+      where: { id: reservation.refundId },
+      data: { status: "FAILED" },
+    });
     return NextResponse.json(
-      { error: `Amount exceeds remaining refundable balance (${remainingRefundable} paise).` },
-      { status: 400 }
+      { error: err instanceof Error ? err.message : "Provider refund call failed." },
+      { status: 502 }
     );
   }
-
-  if (!payment.providerPaymentId && payment.provider === "razorpay") {
-    return NextResponse.json({ error: "Missing providerPaymentId for Razorpay refund." }, { status: 409 });
-  }
-
-  const adapter = getPaymentAdapter();
-  const result = await adapter.createRefund({
-    providerPaymentId: payment.providerPaymentId ?? `mock_pay_${order.id}`,
-    amountPaise: parsed.data.amountPaise,
-    reason: parsed.data.reason,
-    internalOrderId: order.id,
-  });
-
-  // Never mark a refund completed until provider confirmation/webhook establishes it (unless explicitly mock)
-  const refund = await db.refund.create({
-    data: {
-      orderId: order.id,
-      paymentId: payment.id,
-      providerRefundId: result.providerRefundId,
-      idempotencyKey: idemKey,
-      amountPaise: parsed.data.amountPaise,
-      currency: payment.currency,
-      reason: parsed.data.reason,
-      status: result.provider === "mock" ? "PROCESSED_MOCK" : "PENDING",
-      initiatedById: auth.admin.userId,
-    },
-  });
-
-  await writeAuditLog({
-    actorId: auth.admin.userId,
-    action: "REFUND_INITIATED",
-    entityType: "Refund",
-    entityId: refund.id,
-    afterJson: { orderId: order.id, amountPaise: refund.amountPaise, provider: result.provider },
-    ipAddress: getTrustedClientIp(request),
-  });
-
-  return NextResponse.json({ refund, isTestMode: true }, { status: 201 });
 }

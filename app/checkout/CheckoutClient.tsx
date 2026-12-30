@@ -79,10 +79,26 @@ export function CheckoutClient({
     setStatusNote(null);
 
     if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current =
-        typeof crypto !== "undefined" && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      let persisted: string | null = null;
+      try {
+        persisted = sessionStorage.getItem("yb_pending_checkout_idem_key");
+      } catch {
+        // ignore storage errors
+      }
+      if (persisted) {
+        idempotencyKeyRef.current = persisted;
+      } else {
+        const nextKey =
+          typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        idempotencyKeyRef.current = nextKey;
+        try {
+          sessionStorage.setItem("yb_pending_checkout_idem_key", nextKey);
+        } catch {
+          // ignore storage errors
+        }
+      }
     }
 
     try {
@@ -104,8 +120,27 @@ export function CheckoutClient({
       });
       const data = (await res.json()) as OrderConfirmation & { error?: string };
       if (!res.ok) {
+        if (res.status === 409) {
+          idempotencyKeyRef.current = null;
+          try {
+            sessionStorage.removeItem("yb_pending_checkout_idem_key");
+          } catch {
+            // ignore storage errors
+          }
+          setError(
+            "Your checkout details changed since your last attempt. Please click the button again to submit with the updated details."
+          );
+          return;
+        }
         setError(data.error ?? "Could not place order.");
         return;
+      }
+
+      idempotencyKeyRef.current = null;
+      try {
+        sessionStorage.removeItem("yb_pending_checkout_idem_key");
+      } catch {
+        // ignore storage errors
       }
 
       if (data.provider === "razorpay" && data.publicKeyId && data.providerOrderId) {

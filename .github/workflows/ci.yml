@@ -2,13 +2,35 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
   pull_request:
     branches: [main]
 
 jobs:
   quality-and-security:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+          POSTGRES_DB: clothing_store_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d clothing_store_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://postgres:ci_postgres_password@localhost:5432/clothing_store_ci?schema=public
+      AUTH_SECRET: ci_placeholder_secret_at_least_32_characters_long
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      CRON_SECRET: ci_placeholder_cron_secret_at_least_32_characters
+
     steps:
       - uses: actions/checkout@v4
 
@@ -23,13 +45,16 @@ jobs:
       - name: Prisma generate
         run: npm run db:generate
 
+      - name: Apply migrations to CI PostgreSQL
+        run: npx prisma migrate deploy
+
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
-      - name: Unit & Integration Tests
+      - name: Unit & PostgreSQL Integration Tests
         run: npm test
 
       - name: Security Tests
@@ -39,9 +64,13 @@ jobs:
         run: npm run audit
 
       - name: Build
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ci_placeholder
-          AUTH_SECRET: ci_placeholder_secret_at_least_32_characters_long
-          ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-          CRON_SECRET: ci_placeholder_cron_secret_at_least_32_characters
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+
+      - name: Run accessibility tests
+        run: npm run test:a11y

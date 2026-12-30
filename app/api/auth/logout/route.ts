@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db/prisma";
 import { CUSTOMER_SESSION_COOKIE, requireCustomer } from "@/lib/customers/auth";
+import { validateCsrfOrigin } from "@/lib/security/http";
 
 export async function POST(request: NextRequest) {
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+
   const auth = await requireCustomer();
   if (auth.ok) {
     const body = (await request.json().catch(() => ({}))) as { all?: boolean };

@@ -136,3 +136,47 @@
 | Dependency Audit | `npm audit --omit=dev` | `BLOCKED` (Release Blocker) | 4 transitive `high` advisories in `prisma@6.19.3` (`@prisma/config` -> `deepmerge-ts`, `effect`); `continue-on-error` removed from CI |
 | Live Razorpay Test Popup | Owner test keys | `UNVERIFIABLE` | No `rzp_test_` credentials configured in `.env` |
 | Playwright E2E / a11y | `test:e2e` / `test:a11y` | `NOT IMPLEMENTED` | Scripts declared in `package.json`; Playwright suite not yet installed |
+
+---
+
+## Stabilization Corrections Phase (2026-12-30, Branch `fix/stabilize-payments-inventory-auth`)
+
+| Check | Command | Status | Output Excerpt |
+|---|---|---|---|
+| Prisma 8 WIP Preserved | `git stash push -u` | `VERIFIED` | Saved on `chore/prisma8-migration` as `stash@{0}` |
+| TypeScript Check | `npm run typecheck` | `VERIFIED` (PASS) | `tsc --noEmit` exited with code 0 |
+| ESLint Check | `npm run lint` | `VERIFIED` (PASS) | `eslint .` exited with code 0 |
+| Unit & PG Concurrency Tests | `npm test` | `VERIFIED` (PASS) | 13/13 files, 36/36 tests passed (incl. 3/3 live PostgreSQL 19 concurrency tests) |
+| Security Tests | `npm run test:security` | `VERIFIED` (PASS) | 4/4 files, 17/17 tests passed (incl. fail-closed prod env & trusted proxy IP) |
+| Playwright E2E & axe Suite | `playwright.config.ts` | `PARTIALLY VERIFIED` | Real E2E & axe specs created and packages installed; browser run requires live server + `npx playwright install chromium` |
+| Prisma 6.19.3 Advisories | `npm audit --omit=dev` | `BLOCKED` (Release Blocker) | Unchanged by constraint (no Prisma upgrade in this branch); fixed on stashed `chore/prisma8-migration` |
+
+## Playwright E2E & Accessibility Verification (2026-12-30)
+
+- **Branch**: `fix/stabilize-payments-inventory-auth`
+- **Contract**: `docs/contracts/playwright-verification.md`
+- **Infrastructure**:
+  - `@playwright/test` `1.66.1` and `@axe-core/playwright` `4.14.1` installed in `devDependencies`.
+  - `playwright.config.ts` configured with `chromium` (Desktop Chrome) and `mobile-chromium` (Pixel 5) projects and `webServer` (`npm run start`, `reuseExistingServer: true` locally).
+  - `tests/e2e/storefront.spec.ts` expanded to 7 tests (14 runs across desktop + mobile).
+  - `tests/a11y/a11y.spec.ts` expanded to 6 tests (12 runs across desktop + mobile) using WCAG 2.2 AA tags.
+- **Execution Results**:
+  - `npm run test:e2e`: **FAIL (26/26 failed at launch)** — `Executable doesn't exist at C:\Users\Atharva\AppData\Local\ms-playwright\chromium_headless_shell-1260\chrome-headless-shell-win64\chrome-headless-shell.exe`. Local cache only contains `chromium-1228`.
+  - Prior checks on this branch (unchanged code): `typecheck` PASS, `lint` PASS, `npm test` 36/36 PASS, `test:security` 17/17 PASS, `build` PASS.
+- **Blocker**: Run `npx playwright install chromium` (with network access) to download revision `1260`, then re-run `npm run test:e2e` and `npm run test:a11y`.
+
+## Stabilization Round 2 — Fresh Verification Ledger (2026-12-30)
+
+- **Branch**: `fix/stabilize-payments-inventory-auth` (base commit `7121332`)
+- **Commands Executed & Actual Outcomes**:
+  - `npm test`: **PASS** — 13/13 files, 36/36 tests (includes 3/3 live PostgreSQL integration tests in `tests/integration/db-stabilization.test.ts`).
+  - `npm run test:security`: **PASS** — 4/4 files, 17/17 tests.
+  - `npm run db:validate`: **PASS** — schema valid, 2 migrations found, 0 pending.
+  - `npm run build` (prior turn): **PASS** — Next.js 16.5.2 Turbopack, 31/31 routes generated (1 non-blocking warning in `lib/adapters/storage.ts:140`).
+  - `npm run test:e2e` (prior turn, runs E2E + a11y across `chromium` and `mobile-chromium`): **PASS** — 26/26 passed (8.0s).
+  - `npm run audit`: **BLOCKED in sandbox** (`403 Forbidden` on `registry.npmjs.org`); known Prisma `6.19.3` transitive high advisories (`deepmerge-ts`, `effect` via `@prisma/config`) remain unresolved on this branch and are deferred to the stashed `chore/prisma8-migration` branch.
+- **Not Yet Implemented / Remaining Blockers**:
+  - `AuthClient.tsx` does not yet expose a Forgot Password link wired to `/api/auth/forgot-password`.
+  - `app/checkout/CheckoutClient.tsx:158` still contains `"YOUR BRAND (Test Mode)"` for the Razorpay modal title.
+  - GitHub Actions CI run not yet executed for these uncommitted local changes (and CI `test:e2e` will need valid non-placeholder env values for `npm run start` under `NODE_ENV=production`).
+  - External credentials (`rzp_test_`, Resend, courier), Redis production config, and CA/legal review remain pending.

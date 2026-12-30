@@ -1,6 +1,6 @@
 import { StoreHeader } from "@/components/storefront/StoreHeader";
 import { StoreFooter } from "@/components/storefront/StoreFooter";
-import { isRazorpayConfigured } from "@/lib/modules/payments/razorpay";
+import { isRazorpayActive } from "@/lib/security/env";
 import { CheckoutClient } from "./CheckoutClient";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function CheckoutPage({
         <p className="mb-6 mt-1 text-xs text-[var(--fg)]/70">
           Server recomputes all prices, discounts, stock reservation, and shipping before recording the order.
         </p>
-        <CheckoutClient couponCode={coupon} rzpConfigured={isRazorpayConfigured()} />
+        <CheckoutClient couponCode={coupon} rzpConfigured={isRazorpayActive()} />
       </main>
       <StoreFooter />
     </div>

@@ -70,7 +70,30 @@ export async function POST(request: NextRequest) {
     request.headers.get("x-idempotency-key")?.trim() ??
     crypto.randomUUID();
 
-  // Check existing order for idempotent retry BEFORE reading/consuming cart
+  const cart = customerAuth.ok
+    ? await db.cart.findFirst({ where: { userId: customerAuth.customer.userId } })
+    : guestId
+      ? await db.cart.findUnique({ where: { guestId } })
+      : null;
+
+  if (!cart) {
+    return NextResponse.json({ error: "Your bag is empty." }, { status: 400 });
+  }
+
+  const cartItems = await db.cartItem.findMany({
+    where: { cartId: cart.id, savedForLater: false },
+    include: { variant: { include: { product: true } } },
+  });
+
+  const requestFingerprint = computeCheckoutFingerprint({
+    scope,
+    items: cartItems.map((ci) => ({ variantId: ci.variantId, quantity: ci.quantity })),
+    postalCode: parsed.data.postalCode,
+    paymentMethod: parsed.data.paymentMethod,
+    couponCode: parsed.data.couponCode ?? null,
+  });
+
+  // Check existing order for idempotent retry & enforce requestFingerprint integrity
   const existingOrder = await db.order.findUnique({
     where: { idempotencyKey: clientKey },
     include: { payments: { orderBy: { createdAt: "desc" }, take: 1 } },
@@ -78,6 +101,15 @@ export async function POST(request: NextRequest) {
   if (existingOrder) {
     if (existingOrder.idempotencyScope && existingOrder.idempotencyScope !== scope) {
       return NextResponse.json({ error: "Idempotency key conflict." }, { status: 409 });
+    }
+    if (
+      existingOrder.requestFingerprint &&
+      existingOrder.requestFingerprint !== requestFingerprint
+    ) {
+      return NextResponse.json(
+        { error: "Idempotency key reused with a different checkout payload." },
+        { status: 409 }
+      );
     }
     const existingPayment = existingOrder.payments[0];
     return NextResponse.json({
@@ -95,21 +127,6 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const cart = customerAuth.ok
-    ? await db.cart.findFirst({ where: { userId: customerAuth.customer.userId } })
-    : guestId
-      ? await db.cart.findUnique({ where: { guestId } })
-      : null;
-
-  if (!cart) {
-    return NextResponse.json({ error: "Your bag is empty." }, { status: 400 });
-  }
-
-  const cartItems = await db.cartItem.findMany({
-    where: { cartId: cart.id, savedForLater: false },
-    include: { variant: { include: { product: true } } },
-  });
-
   if (cartItems.length === 0) {
     return NextResponse.json({ error: "Your bag is empty." }, { status: 400 });
   }
@@ -119,14 +136,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Item ${ci.variant.sku} is no longer available.` }, { status: 409 });
     }
   }
-
-  const requestFingerprint = computeCheckoutFingerprint({
-    scope,
-    items: cartItems.map((ci) => ({ variantId: ci.variantId, quantity: ci.quantity })),
-    postalCode: parsed.data.postalCode,
-    paymentMethod: parsed.data.paymentMethod,
-    couponCode: parsed.data.couponCode ?? null,
-  });
 
   let coupon = null;
   if (parsed.data.couponCode) {

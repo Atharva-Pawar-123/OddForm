@@ -71,3 +71,46 @@ describe("Stabilization security guards", () => {
     }
   });
 });
+
+describe("Production env & trusted IP hardening", () => {
+  it("fails closed in production for mock payments, missing redis, console email, and mock shipping", async () => {
+    const { isRazorpayActive, validateEnv } = await import("@/lib/security/env");
+    const prodBase = {
+      NODE_ENV: "production",
+      APP_URL: "https://oddform.example",
+      DATABASE_URL: "postgresql://u:p@db.example:5432/oddform",
+      AUTH_SECRET: "x".repeat(40),
+      ENCRYPTION_KEY: "a".repeat(64),
+      CRON_SECRET: "y".repeat(40),
+      REDIS_URL: "redis://redis.example:6379",
+      PAYMENT_PROVIDER: "razorpay",
+      RAZORPAY_KEY_ID: "rzp_test_123456",
+      RAZORPAY_KEY_SECRET: "secret_123456",
+      RAZORPAY_WEBHOOK_SECRET: "whsec_123456",
+      EMAIL_PROVIDER: "resend",
+      SHIPPING_PROVIDER: "manual",
+    };
+
+    expect(isRazorpayActive(prodBase)).toBe(true);
+    expect(isRazorpayActive({ ...prodBase, PAYMENT_PROVIDER: "mock" })).toBe(false);
+    expect(() => validateEnv(prodBase)).not.toThrow();
+    expect(() => validateEnv({ ...prodBase, PAYMENT_PROVIDER: "mock" })).toThrow(/PAYMENT_PROVIDER=mock/);
+    expect(() => validateEnv({ ...prodBase, REDIS_URL: "" })).toThrow(/REDIS_URL/);
+    expect(() => validateEnv({ ...prodBase, EMAIL_PROVIDER: "console" })).toThrow(/EMAIL_PROVIDER/);
+    expect(() => validateEnv({ ...prodBase, SHIPPING_PROVIDER: "mock" })).toThrow(/SHIPPING_PROVIDER=mock/);
+  });
+
+  it("extracts trusted proxy IP without collapsing customers in production", async () => {
+    const { getTrustedClientIp } = await import("@/lib/security/http");
+    const prev = process.env.TRUST_PROXY_HEADERS;
+    process.env.TRUST_PROXY_HEADERS = "true";
+    try {
+      const req = new Request("http://localhost:3000/api/auth/login", {
+        headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
+      });
+      expect(getTrustedClientIp(req)).toBe("203.0.113.10");
+    } finally {
+      process.env.TRUST_PROXY_HEADERS = prev;
+    }
+  });
+});

@@ -2,30 +2,37 @@ import type { NextRequest } from "next/server";
 
 /**
  * Trusted-proxy client IP extraction.
- * Does NOT blindly trust arbitrary client-supplied X-Forwarded-For unless
- * TRUST_PROXY_HEADERS=true is explicitly enabled behind a known reverse proxy.
+ * - When TRUST_PROXY_HEADERS=true (or in production behind a reverse proxy), extracts the
+ *   first valid IP from x-forwarded-for or x-real-ip so customers are not collapsed into
+ *   one shared fallback bucket.
+ * - In local dev/test without proxy headers, falls back to "local".
  */
-export function getTrustedClientIp(request: NextRequest): string {
-  const trustProxy = process.env.TRUST_PROXY_HEADERS === "true";
+export function getTrustedClientIp(request: Pick<NextRequest, "headers">): string {
+  const trustProxy =
+    process.env.TRUST_PROXY_HEADERS === "true" ||
+    process.env.NODE_ENV === "production";
+
   if (trustProxy) {
     const xff = request.headers.get("x-forwarded-for");
     if (xff) {
       const first = xff.split(",")[0]?.trim();
-      if (first && first.length <= 64) {
+      if (first && first.length <= 64 && /^[0-9a-fA-F.:]+$/.test(first)) {
         return first;
       }
     }
     const realIp = request.headers.get("x-real-ip")?.trim();
-    if (realIp && realIp.length <= 64) {
+    if (realIp && realIp.length <= 64 && /^[0-9a-fA-F.:]+$/.test(realIp)) {
       return realIp;
     }
+    // Fail safely with a distinct marker rather than silently sharing "local"
+    return "proxy-ip-unavailable";
   }
+
   return "local";
 }
 
 /**
  * Validates Origin/Referer for cookie-authenticated state-changing requests (CSRF defence).
- * Allows requests with no Origin only in non-browser/test contexts when explicitly same-origin.
  */
 export function validateCsrfOrigin(
   request: Pick<Request, "headers" | "url">,
@@ -60,7 +67,5 @@ export function validateCsrfOrigin(
     }
   }
 
-  // Non-browser curl/integration tests may omit both Origin and Referer.
-  // Browsers always send Origin on cross-site POST/PATCH/DELETE.
   return { ok: true };
 }
