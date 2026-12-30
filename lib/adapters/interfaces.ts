@@ -75,6 +75,11 @@ export interface EmailProviderAdapter {
 
 export class ConsoleEmailAdapter implements EmailProviderAdapter {
   async send(msg: EmailMessage): Promise<{ queued: boolean; provider: string }> {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "Production startup/email error: ConsoleEmailAdapter cannot be used in production. Configure a real email provider."
+      );
+    }
     logEvent("info", "DEV_EMAIL_MOCK_DISPATCH", { subject: msg.subject });
     return { queued: true, provider: "console-mock" };
   }

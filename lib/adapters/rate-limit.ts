@@ -66,9 +66,18 @@ export function getRateLimiter(): RateLimiter {
   if (cachedLimiter) return cachedLimiter;
 
   const redisUrl = process.env.REDIS_URL;
-  if (redisUrl && process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production") {
+    if (!redisUrl) {
+      throw new Error("Production error: REDIS_URL is required for distributed rate limiting.");
+    }
     const client = new Redis(redisUrl, { maxRetriesPerRequest: 2 });
     cachedLimiter = new RedisRateLimiter(client);
+    return cachedLimiter;
+  }
+
+  if (redisUrl) {
+    // Use in-memory fallback in local dev/test when local Redis isn't running
+    cachedLimiter = new InMemoryRateLimiter();
     return cachedLimiter;
   }
 

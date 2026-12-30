@@ -11,13 +11,17 @@ import {
 } from "@/lib/customers/auth";
 import { loginSchema } from "@/lib/customers/schemas";
 import { getRateLimiter } from "@/lib/adapters/rate-limit";
+import { getTrustedClientIp, validateCsrfOrigin } from "@/lib/security/http";
 import { writeAuditLog } from "@/lib/security/audit";
 
 const DUMMY_ARGON2_HASH =
   "$argon2id$v=19$m=65536,t=3,p=1$c29tZXNhbHRzb21lc2FsdA$RdescudvJCsgt3ub+b+dWRWJTmaaJObG";
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for") ?? "local";
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+
+  const ip = getTrustedClientIp(request);
   const rl = await getRateLimiter().consume(`auth:login:${ip}`, 5, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Too many login attempts. Try again shortly." }, { status: 429 });
@@ -46,6 +50,14 @@ export async function POST(request: NextRequest) {
       data: { failedLogins, lockedUntil: computeLockoutUntil(failedLogins) },
     });
     return NextResponse.json({ error: GENERIC_LOGIN_ERROR }, { status: 401 });
+  }
+
+  // Enforce verified email for customer accounts (admin/OWNER auth semantics remain separate)
+  if (user.role === "CUSTOMER" && !user.emailVerified) {
+    return NextResponse.json(
+      { error: "Please verify your email address before signing in." },
+      { status: 403 }
+    );
   }
 
   const { rawToken, tokenHash } = generateSessionToken();

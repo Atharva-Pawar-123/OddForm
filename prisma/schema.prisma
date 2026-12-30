@@ -87,6 +87,11 @@ enum LoyaltyEventType {
   ADJUST
 }
 
+enum TokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
 // ============================================================================
 // IDENTITY, ACCESS & PRIVACY
 // ============================================================================
@@ -106,6 +111,7 @@ model User {
   updatedAt     DateTime  @updatedAt
 
   sessions       Session[]
+  tokens         VerificationToken[]
   adminTotp      AdminTotp?
   profile        CustomerProfile?
   addresses      Address[]
@@ -142,6 +148,21 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id         String       @id @default(cuid())
+  userId     String
+  tokenHash  String       @unique
+  purpose    TokenPurpose
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
   @@index([expiresAt])
 }
 
@@ -565,6 +586,8 @@ model Order {
   couponCode           String?
   loyaltyPointsUsed    Int           @default(0)
   idempotencyKey       String        @unique
+  idempotencyScope     String?
+  requestFingerprint   String?
   reservationExpiresAt DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -663,14 +686,18 @@ model WebhookEvent {
 }
 
 model Refund {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   orderId          String
-  providerRefundId String?  @unique
+  paymentId        String?
+  providerRefundId String?   @unique
+  idempotencyKey   String?   @unique
   amountPaise      Int
+  currency         String    @default("INR")
   reason           String
-  status           String   @default("PENDING")
+  status           String    @default("PENDING")
   initiatedById    String
-  createdAt        DateTime @default(now())
+  processedAt      DateTime?
+  createdAt        DateTime  @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 

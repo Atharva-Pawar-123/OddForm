@@ -26,10 +26,20 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       href={`/product/${product.slug}`}
       className="group flex flex-col border border-[var(--border)] bg-[var(--surface)] transition hover:border-[var(--accent)]"
     >
-      <div className="relative flex aspect-[4/5] items-center justify-center bg-[var(--bg)] p-6">
-        <span className="font-display text-xs font-bold uppercase tracking-widest text-[var(--fg)]/40">
-          {product.isDemo ? "DEMO PLACEHOLDER" : product.categoryName}
-        </span>
+      <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-[var(--bg)]">
+        {product.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <span className="p-6 text-center font-display text-xs font-bold uppercase tracking-widest text-[var(--fg)]/40">
+            {product.isDemo ? "DEMO PLACEHOLDER" : product.categoryName}
+          </span>
+        )}
         <div className="absolute left-2 top-2 flex flex-wrap gap-1">
           {product.isDemo && (
             <span className="bg-[var(--fg)] px-2 py-0.5 text-[10px] font-bold uppercase text-[var(--bg)]">

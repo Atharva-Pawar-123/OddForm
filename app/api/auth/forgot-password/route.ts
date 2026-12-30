@@ -5,11 +5,15 @@ import { generateResetToken } from "@/lib/customers/auth";
 import { forgotPasswordSchema } from "@/lib/customers/schemas";
 import { getRateLimiter } from "@/lib/adapters/rate-limit";
 import { ConsoleEmailAdapter } from "@/lib/adapters/interfaces";
+import { getTrustedClientIp, validateCsrfOrigin } from "@/lib/security/http";
 
 const emailAdapter = new ConsoleEmailAdapter();
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for") ?? "local";
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+
+  const ip = getTrustedClientIp(request);
   const rl = await getRateLimiter().consume(`auth:reset:${ip}`, 3, 10 * 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: "Too many reset requests. Try again later." }, { status: 429 });
@@ -19,16 +23,35 @@ export async function POST(request: NextRequest) {
   if (parsed.success) {
     const user = await db.user.findUnique({ where: { email: parsed.data.email } });
     if (user && !user.deletedAt) {
-      const { expiresAt } = generateResetToken();
+      const { rawToken, tokenHash, expiresAt } = generateResetToken();
+
+      // Revoke any previous unused PASSWORD_RESET tokens and persist the new hash
+      await db.$transaction([
+        db.verificationToken.updateMany({
+          where: { userId: user.id, purpose: "PASSWORD_RESET", consumedAt: null },
+          data: { consumedAt: new Date() },
+        }),
+        db.verificationToken.create({
+          data: {
+            userId: user.id,
+            tokenHash,
+            purpose: "PASSWORD_RESET",
+            expiresAt,
+          },
+        }),
+      ]);
+
+      const baseUrl = process.env.APP_URL ?? "http://localhost:3000";
+      const resetUrl = `${baseUrl}/auth/reset-password?token=${encodeURIComponent(rawToken)}`;
+
       await emailAdapter.send({
         to: user.email,
-        subject: "Password reset request (DEMO)",
-        html: `<p>Single-use reset link expires at ${expiresAt.toISOString()} (mock adapter).</p>`,
+        subject: "Password reset request",
+        html: `<p>Single-use reset link (expires in 15 min): <a href="${resetUrl}">Reset Password</a></p>`,
       });
     }
   }
 
-  // Always return the same generic response to prevent account enumeration
   return NextResponse.json({
     message: "If an account exists for that email, a 15-minute password reset link has been sent.",
   });

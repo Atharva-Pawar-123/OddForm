@@ -9,6 +9,15 @@ import { encryptAddressFields } from "@/lib/customers/address";
 import { calculateCartTotals } from "@/lib/modules/pricing/cart-calc";
 import { evaluateCodEligibility } from "@/lib/modules/orders/cod";
 import { validateIndianPincode } from "@/lib/modules/usps/fit-bundles-pincode-reviews";
+import {
+  computeCheckoutFingerprint,
+  releaseReservedVariants,
+  reserveVariantsAtomically,
+} from "@/lib/modules/inventory/atomic";
+import { getPaymentAdapter } from "@/lib/modules/payments/adapter";
+import { getRateLimiter } from "@/lib/adapters/rate-limit";
+import { getTrustedClientIp, validateCsrfOrigin } from "@/lib/security/http";
+import { logEvent } from "@/lib/security/logger";
 
 const GUEST_CART_COOKIE = "yb_guest_cart";
 
@@ -21,12 +30,24 @@ const placeOrderSchema = z
     city: z.string().trim().min(2).max(80),
     state: z.string().trim().min(2).max(80),
     postalCode: z.string().trim().min(6).max(6),
-    paymentMethod: z.enum(["RAZORPAY_MOCK", "COD"]),
+    paymentMethod: z.enum(["RAZORPAY", "RAZORPAY_MOCK", "COD"]),
     couponCode: z.string().trim().toUpperCase().max(32).optional(),
+    idempotencyKey: z.string().trim().min(12).max(128).optional(),
   })
   .strict();
 
 export async function POST(request: NextRequest) {
+  const csrf = validateCsrfOrigin(request);
+  if (!csrf.ok) {
+    return NextResponse.json({ error: "Cross-origin request rejected." }, { status: 403 });
+  }
+
+  const ip = getTrustedClientIp(request);
+  const rl = await getRateLimiter().consume(`checkout:place:${ip}`, 10, 60 * 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Too many checkout attempts. Please wait and retry." }, { status: 429 });
+  }
+
   const parsed = placeOrderSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(
@@ -42,6 +63,37 @@ export async function POST(request: NextRequest) {
   const customerAuth = await requireCustomer();
   const cookieStore = await cookies();
   const guestId = cookieStore.get(GUEST_CART_COOKIE)?.value;
+  const scope = customerAuth.ok ? `user:${customerAuth.customer.userId}` : `guest:${guestId ?? "none"}`;
+
+  const clientKey =
+    parsed.data.idempotencyKey ??
+    request.headers.get("x-idempotency-key")?.trim() ??
+    crypto.randomUUID();
+
+  // Check existing order for idempotent retry BEFORE reading/consuming cart
+  const existingOrder = await db.order.findUnique({
+    where: { idempotencyKey: clientKey },
+    include: { payments: { orderBy: { createdAt: "desc" }, take: 1 } },
+  });
+  if (existingOrder) {
+    if (existingOrder.idempotencyScope && existingOrder.idempotencyScope !== scope) {
+      return NextResponse.json({ error: "Idempotency key conflict." }, { status: 409 });
+    }
+    const existingPayment = existingOrder.payments[0];
+    return NextResponse.json({
+      orderNumber: existingOrder.orderNumber,
+      internalOrderId: existingOrder.id,
+      status: existingOrder.status,
+      totalPaise: existingOrder.totalPaise,
+      currency: existingOrder.currency,
+      paymentMode: existingOrder.paymentMethod === "COD" ? "COD" : existingPayment?.provider === "razorpay" ? "RAZORPAY_TEST" : "MOCK_TEST",
+      provider: existingPayment?.provider ?? "mock",
+      providerOrderId: existingPayment?.providerOrderId ?? null,
+      publicKeyId: existingPayment?.provider === "razorpay" ? process.env.RAZORPAY_KEY_ID ?? null : null,
+      invoiceUrl: `/orders/${existingOrder.orderNumber}/invoice`,
+      idempotentReplay: true,
+    });
+  }
 
   const cart = customerAuth.ok
     ? await db.cart.findFirst({ where: { userId: customerAuth.customer.userId } })
@@ -55,14 +107,26 @@ export async function POST(request: NextRequest) {
 
   const cartItems = await db.cartItem.findMany({
     where: { cartId: cart.id, savedForLater: false },
-    include: {
-      variant: { include: { product: true } },
-    },
+    include: { variant: { include: { product: true } } },
   });
 
   if (cartItems.length === 0) {
     return NextResponse.json({ error: "Your bag is empty." }, { status: 400 });
   }
+
+  for (const ci of cartItems) {
+    if (!ci.variant.product.isPublished || ci.variant.product.deletedAt || ci.variant.deletedAt) {
+      return NextResponse.json({ error: `Item ${ci.variant.sku} is no longer available.` }, { status: 409 });
+    }
+  }
+
+  const requestFingerprint = computeCheckoutFingerprint({
+    scope,
+    items: cartItems.map((ci) => ({ variantId: ci.variantId, quantity: ci.quantity })),
+    postalCode: parsed.data.postalCode,
+    paymentMethod: parsed.data.paymentMethod,
+    couponCode: parsed.data.couponCode ?? null,
+  });
 
   let coupon = null;
   if (parsed.data.couponCode) {
@@ -92,7 +156,7 @@ export async function POST(request: NextRequest) {
   if (isCod) {
     const codCheck = evaluateCodEligibility({
       orderTotalPaise: totals.totalPaise,
-      pincodeCodAllowed: true, // Mock pincode table allows COD in local dev
+      pincodeCodAllowed: true, // Mock pincode table; must never authorize live COD in production
       allItemsAllowCod: cartItems.every((ci) => ci.variant.product.isCodAllowed),
     });
     if (!codCheck.allowed) {
@@ -107,30 +171,15 @@ export async function POST(request: NextRequest) {
     line1: parsed.data.line1,
   });
 
+  let createdOrder: { id: string; orderNumber: string; status: string; totalPaise: number; currency: string };
   try {
-    const createdOrder = await db.$transaction(async (tx) => {
-      // Atomic conditional stock reservation
-      for (const ci of cartItems) {
-        const updated = await tx.variant.findUnique({ where: { id: ci.variantId } });
-        if (!updated || updated.stock - updated.reserved < ci.quantity) {
-          throw new Error(`Insufficient stock for SKU ${ci.variant.sku}.`);
-        }
-        await tx.variant.update({
-          where: { id: ci.variantId },
-          data: { reserved: { increment: ci.quantity } },
-        });
-        await tx.stockMovement.create({
-          data: {
-            variantId: ci.variantId,
-            type: "RESERVE",
-            delta: -ci.quantity,
-            beforeQty: updated.stock - updated.reserved,
-            afterQty: updated.stock - updated.reserved - ci.quantity,
-            reason: `Reserved for order ${orderNumber}`,
-            actorId: customerAuth.ok ? customerAuth.customer.userId : null,
-          },
-        });
-      }
+    createdOrder = await db.$transaction(async (tx) => {
+      await reserveVariantsAtomically(
+        tx,
+        cartItems.map((ci) => ({ variantId: ci.variantId, quantity: ci.quantity })),
+        orderNumber,
+        customerAuth.ok ? customerAuth.customer.userId : null
+      );
 
       const order = await tx.order.create({
         data: {
@@ -142,14 +191,16 @@ export async function POST(request: NextRequest) {
           subtotalPaise: totals.subtotalPaise,
           discountPaise: totals.discountPaise,
           shippingPaise: totals.shippingPaise,
-          taxPaise: 0,
+          taxPaise: 0, // Needs CA-verified tax configuration
           codFeePaise: totals.codFeePaise,
           giftWrapPaise: totals.giftWrapPaise,
           totalPaise: totals.totalPaise,
           paymentMethod: isCod ? "COD" : "RAZORPAY",
           couponCode: coupon?.code ?? null,
-          idempotencyKey: crypto.randomUUID(),
-          reservationExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          idempotencyKey: clientKey,
+          idempotencyScope: scope,
+          requestFingerprint,
+          reservationExpiresAt: isCod ? null : new Date(Date.now() + 15 * 60 * 1000),
           items: {
             create: cartItems.map((ci) => ({
               productId: ci.variant.productId,
@@ -178,18 +229,7 @@ export async function POST(request: NextRequest) {
           statusHistory: {
             create: {
               status: isCod ? "CONFIRMED" : "PAYMENT_PENDING",
-              note: isCod
-                ? "Local dev COD order placed"
-                : "Local dev MOCK payment boundary — no real charge",
-            },
-          },
-          payments: {
-            create: {
-              provider: isCod ? "cod" : "mock",
-              providerOrderId: `mock_ord_${orderNumber}`,
-              amountPaise: totals.totalPaise,
-              currency: totals.currency,
-              status: "PENDING",
+              note: isCod ? "COD order placed (local dev)" : "Awaiting payment initiation",
             },
           },
         },
@@ -198,25 +238,98 @@ export async function POST(request: NextRequest) {
       await tx.cartItem.deleteMany({ where: { cartId: cart.id, savedForLater: false } });
       return order;
     });
-
-    const guestToken = !customerAuth.ok && process.env.AUTH_SECRET
-      ? signGuestOrderToken(createdOrder.orderNumber)
-      : null;
-
-    return NextResponse.json(
-      {
-        orderNumber: createdOrder.orderNumber,
-        status: createdOrder.status,
-        totalPaise: createdOrder.totalPaise,
-        currency: createdOrder.currency,
-        paymentMode: isCod ? "COD" : "MOCK_TEST",
-        guestToken,
-        invoiceUrl: `/orders/${createdOrder.orderNumber}/invoice`,
-      },
-      { status: 201 }
-    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not place order.";
     return NextResponse.json({ error: message }, { status: 409 });
   }
+
+  // Create gateway order server-side; on failure, roll back reservation cleanly!
+  let provider = isCod ? "cod" : "mock";
+  let providerOrderId: string | null = null;
+  let publicKeyId: string | null = null;
+
+  if (!isCod) {
+    try {
+      const adapter = getPaymentAdapter();
+      const gw = await adapter.createOrder({
+        internalOrderId: createdOrder.id,
+        amountPaise: createdOrder.totalPaise,
+        currency: createdOrder.currency,
+      });
+      provider = gw.provider;
+      providerOrderId = gw.providerOrderId;
+      publicKeyId = gw.provider === "razorpay" ? gw.publicKeyId : null;
+
+      await db.payment.create({
+        data: {
+          orderId: createdOrder.id,
+          provider: gw.provider,
+          providerOrderId: gw.providerOrderId,
+          amountPaise: createdOrder.totalPaise,
+          currency: createdOrder.currency,
+          status: "PENDING",
+        },
+      });
+    } catch (gwErr) {
+      logEvent("error", "GATEWAY_ORDER_CREATE_FAILED", {
+        orderId: createdOrder.id,
+        err: String(gwErr),
+      });
+      await db.$transaction(async (tx) => {
+        await releaseReservedVariants(
+          tx,
+          cartItems.map((ci) => ({ variantId: ci.variantId, quantity: ci.quantity })),
+          createdOrder.id,
+          "Gateway order creation failed — reservation released"
+        );
+        await tx.order.update({
+          where: { id: createdOrder.id },
+          data: { status: "PAYMENT_FAILED", reservationExpiresAt: null },
+        });
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: createdOrder.id,
+            status: "PAYMENT_FAILED",
+            note: "Gateway order creation failed; stock reservation released",
+          },
+        });
+      });
+      return NextResponse.json(
+        { error: "Could not initialize payment gateway. Your stock reservation was released." },
+        { status: 502 }
+      );
+    }
+  } else {
+    await db.payment.create({
+      data: {
+        orderId: createdOrder.id,
+        provider: "cod",
+        amountPaise: createdOrder.totalPaise,
+        currency: createdOrder.currency,
+        status: "PENDING",
+      },
+    });
+  }
+
+  const guestToken =
+    !customerAuth.ok && process.env.AUTH_SECRET
+      ? signGuestOrderToken(createdOrder.orderNumber)
+      : null;
+
+  return NextResponse.json(
+    {
+      orderNumber: createdOrder.orderNumber,
+      internalOrderId: createdOrder.id,
+      status: createdOrder.status,
+      totalPaise: createdOrder.totalPaise,
+      currency: createdOrder.currency,
+      paymentMode: isCod ? "COD" : provider === "razorpay" ? "RAZORPAY_TEST" : "MOCK_TEST",
+      provider,
+      providerOrderId,
+      publicKeyId,
+      guestToken,
+      invoiceUrl: `/orders/${createdOrder.orderNumber}/invoice`,
+    },
+    { status: 201 }
+  );
 }

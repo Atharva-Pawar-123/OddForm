@@ -57,10 +57,19 @@ export default async function ProductDetailPage({
         </nav>
 
         <div className="grid gap-8 md:grid-cols-2">
-          <div className="flex aspect-[4/5] items-center justify-center border border-[var(--border)] bg-[var(--surface)] p-8">
-            <span className="font-display text-sm font-bold uppercase tracking-widest text-[var(--fg)]/40">
-              {product.isDemo ? "DEMO PRODUCT MOCKUP" : product.category.name}
-            </span>
+          <div className="flex aspect-[4/5] items-center justify-center overflow-hidden border border-[var(--border)] bg-[var(--surface)]">
+            {product.images[0]?.url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.images[0].url}
+                alt={product.images[0].altText || product.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="p-8 font-display text-sm font-bold uppercase tracking-widest text-[var(--fg)]/40">
+                {product.isDemo ? "DEMO PRODUCT MOCKUP" : product.category.name}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col gap-4">

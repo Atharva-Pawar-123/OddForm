@@ -119,3 +119,20 @@
 | Initial Migration | `npx prisma migrate dev --name init` | `VERIFIED` (PASS) | Database `clothing_store` created on `localhost:5432`, migration `20261228161414_init` applied, Prisma Client generated |
 | Demo Seed | `npx tsx prisma/seed.ts` | `VERIFIED` (PASS) | `Seed complete: 40 DEMO products verified.` (`OWNER` seed skipped until env vars set) |
 | P1-AC5 DB Validate | `npm run db:validate` | `VERIFIED` (PASS) | `The schema at prisma\schema.prisma is valid`, `1 migration found in prisma/migrations`, `No pending migrations to apply.` |
+
+---
+
+## Stabilization & Hardening Phase (2026-12-30, Branch `fix/stabilize-payments-inventory-auth`)
+
+| Criterion / Check | Command | Status | Output Excerpt |
+|---|---|---|---|
+| Additive Migration | `npx prisma migrate deploy` | `VERIFIED` (PASS) | `20261230103000_stabilize_tokens_idempotency_refunds` applied cleanly; 40 DEMO products preserved |
+| TypeScript Check | `npm run typecheck` | `VERIFIED` (PASS) | `tsc --noEmit` exited with code 0 |
+| ESLint Check | `npm run lint` | `VERIFIED` (PASS) | `eslint .` exited with code 0 |
+| Unit & PG Concurrency Tests | `npm test` | `VERIFIED` (PASS) | 13/13 files, 36/36 tests passed (incl. `db-stabilization.test.ts` real PostgreSQL 19 concurrency tests) |
+| Security Tests | `npm run test:security` | `VERIFIED` (PASS) | 4/4 files, 15/15 tests passed (incl. `stabilization-security.test.ts`) |
+| DB Validation | `npm run db:validate` | `VERIFIED` (PASS) | Schema valid, 2 migrations found, no pending migrations |
+| Production Build | `npm run build` | `VERIFIED` (PASS) | Next.js 16.5.2 Turbopack succeeded (31 routes compiled) |
+| Dependency Audit | `npm audit --omit=dev` | `BLOCKED` (Release Blocker) | 4 transitive `high` advisories in `prisma@6.19.3` (`@prisma/config` -> `deepmerge-ts`, `effect`); `continue-on-error` removed from CI |
+| Live Razorpay Test Popup | Owner test keys | `UNVERIFIABLE` | No `rzp_test_` credentials configured in `.env` |
+| Playwright E2E / a11y | `test:e2e` / `test:a11y` | `NOT IMPLEMENTED` | Scripts declared in `package.json`; Playwright suite not yet installed |

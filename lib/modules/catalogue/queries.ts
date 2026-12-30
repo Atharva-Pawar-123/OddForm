@@ -74,23 +74,60 @@ export async function queryShopProducts(filters: ShopFilters, pageSize = 12): Pr
   }
 
   try {
-    const [total, rows] = await Promise.all([
+    const [total, allIds] = await Promise.all([
       db.product.count({ where }),
-      db.product.findMany({
+      filters.sort === "price_asc" || filters.sort === "price_desc"
+        ? db.product.findMany({
+            where,
+            select: {
+              id: true,
+              variants: {
+                where: { deletedAt: null },
+                select: { pricePaise: true },
+                orderBy: { pricePaise: "asc" },
+                take: 1,
+              },
+            },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    let orderedRows;
+    if (allIds) {
+      // Global price ordering across ALL matching products BEFORE pagination
+      allIds.sort((a, b) => {
+        const pa = a.variants[0]?.pricePaise ?? Number.MAX_SAFE_INTEGER;
+        const pb = b.variants[0]?.pricePaise ?? Number.MAX_SAFE_INTEGER;
+        return filters.sort === "price_asc" ? pa - pb : pb - pa;
+      });
+      const pageIds = allIds
+        .slice((filters.page - 1) * pageSize, filters.page * pageSize)
+        .map((r) => r.id);
+      const fetched = await db.product.findMany({
+        where: { id: { in: pageIds } },
+        include: {
+          category: { select: { name: true } },
+          variants: { where: { deletedAt: null }, orderBy: { pricePaise: "asc" } },
+          images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        },
+      });
+      const byId = new Map(fetched.map((p) => [p.id, p]));
+      orderedRows = pageIds.map((id) => byId.get(id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+    } else {
+      orderedRows = await db.product.findMany({
         where,
         include: {
           category: { select: { name: true } },
           variants: { where: { deletedAt: null }, orderBy: { pricePaise: "asc" } },
           images: { orderBy: { sortOrder: "asc" }, take: 1 },
         },
-        orderBy:
-          filters.sort === "newest" ? { createdAt: "desc" } : { name: "asc" },
+        orderBy: { createdAt: "desc" },
         skip: (filters.page - 1) * pageSize,
         take: pageSize,
-      }),
-    ]);
+      });
+    }
 
-    const items: ProductCardData[] = rows.map((p) => {
+    const items: ProductCardData[] = orderedRows.map((p) => {
       const cheapest = p.variants[0];
       return {
         id: p.id,
@@ -105,12 +142,6 @@ export async function queryShopProducts(filters: ShopFilters, pageSize = 12): Pr
         imageUrl: p.images[0]?.url ?? null,
       };
     });
-
-    if (filters.sort === "price_asc") {
-      items.sort((a, b) => a.pricePaise - b.pricePaise);
-    } else if (filters.sort === "price_desc") {
-      items.sort((a, b) => b.pricePaise - a.pricePaise);
-    }
 
     return {
       items,

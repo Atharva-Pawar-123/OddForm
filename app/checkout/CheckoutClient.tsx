@@ -1,14 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: () => void) => void;
+    };
+  }
+}
 
 interface OrderConfirmation {
   orderNumber: string;
+  internalOrderId?: string;
   status: string;
   totalPaise: number;
   currency: string;
-  paymentMode: "COD" | "MOCK_TEST";
+  paymentMode: "COD" | "MOCK_TEST" | "RAZORPAY_TEST";
+  provider?: string;
+  providerOrderId?: string | null;
+  publicKeyId?: string | null;
+  guestToken?: string | null;
   invoiceUrl: string;
 }
 
@@ -21,6 +35,18 @@ function fmt(paise: number) {
   }).format(paise / 100);
 }
 
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export function CheckoutClient({
   couponCode,
   rzpConfigured,
@@ -28,6 +54,8 @@ export function CheckoutClient({
   couponCode?: string;
   rzpConfigured: boolean;
 }) {
+  const idempotencyKeyRef = useRef<string | null>(null);
+
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -35,15 +63,28 @@ export function CheckoutClient({
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY_MOCK" | "COD">("RAZORPAY_MOCK");
+  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "RAZORPAY_MOCK" | "COD">(
+    rzpConfigured ? "RAZORPAY" : "RAZORPAY_MOCK"
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
+    setStatusNote(null);
+
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `idem-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
     try {
       const res = await fetch("/api/checkout/place-order", {
         method: "POST",
@@ -57,6 +98,7 @@ export function CheckoutClient({
           state,
           postalCode,
           paymentMethod,
+          idempotencyKey: idempotencyKeyRef.current,
           ...(couponCode ? { couponCode } : {}),
         }),
       });
@@ -65,28 +107,104 @@ export function CheckoutClient({
         setError(data.error ?? "Could not place order.");
         return;
       }
+
+      if (data.provider === "razorpay" && data.publicKeyId && data.providerOrderId) {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setError("Could not load Razorpay Checkout script. Your order is pending payment.");
+          setConfirmation(data);
+          return;
+        }
+
+        const rzp = new window.Razorpay({
+          key: data.publicKeyId,
+          amount: data.totalPaise,
+          currency: data.currency,
+          name: "YOUR BRAND (Test Mode)",
+          description: `Order ${data.orderNumber}`,
+          order_id: data.providerOrderId,
+          prefill: { name: fullName, email, contact: phone },
+          handler: async (resp: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            const verifyRes = await fetch("/api/checkout/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                internalOrderId: data.internalOrderId,
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature,
+                ...(data.guestToken ? { guestToken: data.guestToken } : {}),
+              }),
+            });
+            if (verifyRes.ok) {
+              setStatusNote(
+                "Payment signature verified! Final PAID status is confirmed automatically by the authoritative Razorpay webhook."
+              );
+            } else {
+              setError("Payment signature verification failed. Do not assume order is paid.");
+            }
+            setConfirmation({ ...data, status: "PAYMENT_PENDING" });
+          },
+        });
+        rzp.on("payment.failed", () => {
+          setError("Payment failed or cancelled. Your reservation will expire automatically if unpaid.");
+          setConfirmation(data);
+        });
+        rzp.open();
+        return;
+      }
+
       setConfirmation(data);
     } catch {
-      setError("Network error. Please try again.");
+      setError("Network error. Retry is safe — your idempotency key prevents duplicate orders.");
     } finally {
       setLoading(false);
     }
   }
 
   if (confirmation) {
+    const isMock = confirmation.paymentMode === "MOCK_TEST";
+    const isCod = confirmation.paymentMode === "COD";
+
     return (
-      <div className="border border-emerald-500/40 bg-[var(--surface)] p-6">
-        <p className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
-          {confirmation.paymentMode === "COD" ? "Order Placed (COD)" : "Order Recorded (MOCK TEST PAYMENT)"}
+      <div
+        className={`border bg-[var(--surface)] p-6 ${
+          isMock ? "border-amber-500/50" : "border-[var(--border)]"
+        }`}
+      >
+        <p
+          className={`text-xs font-bold uppercase ${
+            isMock
+              ? "text-amber-600 dark:text-amber-400"
+              : isCod
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-sky-600 dark:text-sky-400"
+          }`}
+        >
+          {isMock
+            ? "MOCK TEST ORDER — NOT PAID / NO REAL CHARGE"
+            : isCod
+              ? "Order Recorded (COD — Local Dev)"
+              : "Order Awaiting Authoritative Webhook Confirmation"}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold">Order {confirmation.orderNumber}</h2>
         <p className="mt-2 text-sm text-[var(--fg)]/80">
-          Status: <strong>{confirmation.status}</strong> • Total: <strong>{fmt(confirmation.totalPaise)}</strong>
+          Status: <strong>{confirmation.status}</strong> • Total:{" "}
+          <strong>{fmt(confirmation.totalPaise)}</strong>
         </p>
+        {statusNote && (
+          <p className="mt-2 border border-sky-500/40 bg-sky-500/10 p-3 text-xs">{statusNote}</p>
+        )}
         <p className="mt-2 text-xs text-[var(--fg)]/60">
-          {confirmation.paymentMode === "MOCK_TEST"
-            ? "No real money was charged. Add Razorpay Test Mode keys in .env to open the real Razorpay Checkout popup."
-            : "Cash on Delivery order recorded in PostgreSQL (no real courier booked)."}
+          {isMock
+            ? "This order used the local mock boundary. No money was charged and it is NOT marked paid."
+            : isCod
+              ? "No courier shipment has been booked. Real COD requires live serviceability verification."
+              : "Your order is only marked paid after the verified Razorpay webhook reconciles it."}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
@@ -153,10 +271,14 @@ export function CheckoutClient({
           <input
             type="radio"
             name="pay"
-            checked={paymentMethod === "RAZORPAY_MOCK"}
-            onChange={() => setPaymentMethod("RAZORPAY_MOCK")}
+            checked={paymentMethod !== "COD"}
+            onChange={() => setPaymentMethod(rzpConfigured ? "RAZORPAY" : "RAZORPAY_MOCK")}
           />
-          <span>UPI / Card / Netbanking — Razorpay (Test / Mock Boundary)</span>
+          <span>
+            {rzpConfigured
+              ? "UPI / Card / Netbanking — Razorpay (TEST MODE)"
+              : "UPI / Card / Netbanking — Mock Boundary (No Real Charge)"}
+          </span>
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -165,7 +287,7 @@ export function CheckoutClient({
             checked={paymentMethod === "COD"}
             onChange={() => setPaymentMethod("COD")}
           />
-          <span>Cash on Delivery (+₹49 placeholder fee, max ₹5,000)</span>
+          <span>Cash on Delivery (+₹49 placeholder fee, max ₹5,000; mock pincode)</span>
         </label>
       </fieldset>
 
@@ -180,7 +302,13 @@ export function CheckoutClient({
         disabled={loading}
         className="min-h-[48px] w-full bg-[var(--accent)] font-display text-sm font-bold text-[var(--accent-fg)] disabled:opacity-50"
       >
-        {loading ? "Placing Order..." : paymentMethod === "COD" ? "Place COD Order" : "Place Test Order (No Real Charge)"}
+        {loading
+          ? "Processing..."
+          : paymentMethod === "COD"
+            ? "Place COD Order (Local Dev)"
+            : rzpConfigured
+              ? "Pay with Razorpay (Test Mode)"
+              : "Place Mock Test Order (Not Charged)"}
       </button>
     </form>
   );
